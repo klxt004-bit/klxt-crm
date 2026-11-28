@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KLXT CRM</title>
+<meta name="theme-color" content="#0e0e10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KLXT CRM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0e0e10;--panel:#17171b;--panel2:#1f1f25;--line:#2a2a32;--text:#f2f2f4;--muted:#9a9aa6;
+  --accent:#ff5a1f;--accent2:#ffb020;--ok:#2ecc71;--bad:#ff4d5e;--info:#4da3ff;
+  --r:14px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent2);text-decoration:none}
+#app{display:flex;min-height:100vh}
+nav.side{display:none}
+main{flex:1;min-width:0;padding:calc(12px + var(--safe-t)) 14px calc(84px + var(--safe-b));max-width:1100px;margin:0 auto;width:100%}
+header.top{display:flex;align-items:center;gap:10px;margin:4px 0 14px}
+header.top h1{font-size:22px;margin:0;flex:1;letter-spacing:-.3px}
+.sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:5px 10px;cursor:pointer}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--accent2)}.dot.bad{background:var(--bad)}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,18,22,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:var(--safe-b);z-index:20}
+nav button{flex:1;background:none;border:0;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;cursor:pointer}
+nav button svg{width:22px;height:22px}
+nav button.on{color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:var(--panel2);border-radius:99px;font-size:12px;padding:1px 8px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.stat b{display:block;font-size:22px;letter-spacing:-.5px}
+.stat span{font-size:12px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}
+.row .main{flex:1;min-width:0}
+.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:36px;height:36px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;color:var(--accent2)}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.pill.late{background:rgba(255,77,94,.15);color:var(--bad)}
+.pill.today{background:rgba(255,176,32,.15);color:var(--accent2)}
+.pill.ok{background:rgba(46,204,113,.15);color:var(--ok)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.s{padding:6px 10px;font-size:13px}
+.btn.d{color:var(--bad)}
+.btn:disabled{opacity:.5}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.fab{position:fixed;right:16px;bottom:calc(76px + var(--safe-b));width:54px;height:54px;border-radius:50%;background:var(--accent);border:0;color:#fff;font-size:28px;box-shadow:0 6px 20px rgba(255,90,31,.4);z-index:15;cursor:pointer}
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=url],input[type=password],input[type=search],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{min-height:80px;resize:vertical}
+label.f{display:block;margin-bottom:10px}
+label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;gap:8px;padding:6px 0}
+.chk input{width:20px;height:20px;accent-color:var(--accent)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.search{margin-bottom:10px}
+.empty{color:var(--muted);font-size:13.5px;padding:6px 0}
+/* Kanban */
+.board{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;margin:0 -14px;padding-left:14px;padding-right:14px}
+.col{flex:0 0 82%;max-width:300px;scroll-snap-align:start;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px;min-width:0;display:flex;flex-direction:column;max-height:calc(100vh - 190px)}
+.col.over{border-color:var(--accent)}
+.col h3{font-size:13px;margin:2px 2px 8px;display:flex;justify-content:space-between;gap:6px}
+.col h3 small{color:var(--muted);font-weight:400}
+.col .list{overflow-y:auto;flex:1}
+.deal{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:8px;cursor:pointer}
+.deal .t{font-weight:600;font-size:14px}
+.deal .s{font-size:12px;color:var(--muted);margin-top:2px}
+.deal .b{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:6px}
+.amt{font-weight:700;color:var(--accent2)}
+/* Sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;padding:8px 16px calc(20px + var(--safe-b))}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+.sheet header{display:flex;align-items:center;gap:10px;margin-bottom:12px;position:sticky;top:-8px;background:var(--bg);padding:6px 0;z-index:2}
+.sheet header h2{flex:1;margin:0;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{background:var(--panel2);border:0;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:18px}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:16px 0 8px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;font-size:14px;white-space:pre-wrap}
+.note small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+.stagebar{display:flex;gap:3px;margin:6px 0 12px}
+.stagebar i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.stagebar i.on{background:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + var(--safe-b));background:#26262e;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw}
+.banner{background:rgba(77,163,255,.1);border:1px solid rgba(77,163,255,.35);color:#cfe5ff;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.bub{max-width:82%;padding:8px 11px;border-radius:16px;margin:4px 0;font-size:14px;white-space:pre-wrap;word-wrap:break-word;background:var(--panel2);border:1px solid var(--line)}
+.bub.me{margin-left:auto;background:rgba(255,90,31,.16);border-color:rgba(255,90,31,.35)}
+.bub small{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
+.thread{display:flex;flex-direction:column;margin:6px 0 12px}
+.dot-new{width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}
+.stg{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px}
+.stg-meta{display:flex;gap:14px;margin:8px 0;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.stg-meta label{display:flex;align-items:center;gap:6px}
+.stg-meta input{width:66px;padding:6px 8px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
+@media(min-width:900px){
+  nav.bottom{display:none}
+  nav.side{display:flex;flex-direction:column;gap:4px;width:210px;padding:20px 12px;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;flex:none}
+  nav.side .brand{font-weight:800;font-size:18px;padding:4px 10px 18px;letter-spacing:-.3px}
+  nav.side .brand em{color:var(--accent);font-style:normal}
+  nav.side button{flex:none;flex-direction:row;gap:10px;font-size:14px;padding:10px;border-radius:10px;justify-content:flex-start}
+  nav.side button.on{background:var(--panel2)}
+  main{padding:24px 28px 40px}
+  .fab{bottom:28px;right:28px}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .col{flex:0 0 260px}
+  .scrim{align-items:center}
+  .sheet{border-radius:20px;max-height:86vh}
+  .toast{bottom:30px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="side" id="sidenav"></nav>
+  <main id="main"></main>
+</div>
+<nav class="bottom" id="bottomnav"></nav>
+<div id="sheets"></div>
+<input type="file" id="filepick" hidden>
+<script>
+'use strict';
+/* =========================================================
+   KLXT CRM — PWA offline-first
+   Données : IndexedDB (fallback localStorage). Sync : Apps Script.
+   ========================================================= */
+const APP_VERSION = '1.4.0';
+const STAGES = [
+  {id:'live',       label:'Est venu au live',            p:.1, follow:2},
+  {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
+  {id:'decouverte', label:'Session découverte proposée', p:.2, follow:3},
+  {id:'payante',    label:'Session payante proposée',    p:.6, follow:3},
+  {id:'prod',       label:'Prod en cours',               p:.7, follow:7},
+  {id:'contrat',    label:'Contrat envoyé',              p:.9, follow:3},
+  {id:'paye',       label:'Paiement effectué',           p:1,  won:true},
+  {id:'perdu',      label:'Fermée perdue',               p:0,  lost:true},
+];
+// Pipeline principal par défaut (reçoit les demandes du site et les inscriptions aux lives).
+// Les pipelines sont des fiches « pipeline » synchronisées : tant que tu n'as rien modifié, c'est celui-ci qui s'applique.
+const MAIN_PIPE = 'pl-prod';
+const DEFAULT_PIPELINE = {id:MAIN_PIPE, type:'pipeline', name:'Prods', order:0, stages:STAGES};
+const DEFAULTS = {price:150, deposit:50, ownerName:'KLXT'};
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+const now = () => Date.now();
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const addDays = (n, from) => { const d = from ? new Date(from+'T12:00:00') : new Date(); d.setDate(d.getDate()+n); return ymd(d); };
+const frDate = s => { if(!s) return ''; const d = new Date(String(s).length===10 ? s+'T12:00:00' : s); return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); };
+const frDateTime = t => t ? new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+const euro = n => (Number(n)||0).toLocaleString('fr-FR',{maximumFractionDigits:0})+' €';
+const initials = s => (String(s||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()) || '?';
+const waLink = phone => { let d = String(phone||'').replace(/[^\d+]/g,''); if(!d) return ''; if(d.startsWith('+')) d=d.slice(1); else if(d.startsWith('00')) d=d.slice(2); else if(d.length===10 && d.startsWith('0')) d='33'+d.slice(1); else if(d.length===9 && /^[67]/.test(d)) d='33'+d; return 'https://wa.me/'+d; };
+const ttLink = h => { h=String(h||'').trim(); if(!h) return ''; if(/^https?:/.test(h)) return h; return 'https://www.tiktok.com/@'+encodeURIComponent(h.replace(/^@/,'')); };
+const ytLink = h => { h=String(h||'').trim(); if(!h) return ''; if(/^https?:/.test(h)) return h; return 'https://www.youtube.com/@'+encodeURIComponent(h.replace(/^@/,'')); };
+const igHandle = h => String(h||'').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?#].*$/,'').replace(/^@/,'').toLowerCase();
+const igDmLink = h => { h = igHandle(h); return h ? 'https://ig.me/m/'+encodeURIComponent(h) : 'https://www.instagram.com/direct/inbox/'; };
+const ago = t => { if(!t) return ''; const m = Math.round((Date.now()-t)/60000); if(m<1) return 'à l’instant'; if(m<60) return m+' min'; const h=Math.round(m/60); if(h<24) return h+' h'; const d=Math.round(h/24); return d<7 ? d+' j' : frDate(t); };
+const igLink = h => { h = String(h||'').trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/.*$/,''); return h ? 'https://instagram.com/'+encodeURIComponent(h) : ''; };
+function dueClass(d){ if(!d) return ''; const t=today(); return d<t?'late':(d===t?'today':''); }
+function dueLabel(d){ if(!d) return ''; const t=today(); if(d<t) return 'En retard · '+frDate(d); if(d===t) return "Aujourd'hui"; if(d===addDays(1)) return 'Demain'; return frDate(d); }
+
+/* ---------- storage ---------- */
+const Store = (() => {
+  let idb = null;
+  const LS_KEY = 'klxtcrm_records', LS_META='klxtcrm_meta';
+  function open(){
+    return new Promise(res => {
+      try{
+        const r = indexedDB.open('klxt-crm', 1);
+        r.onupgradeneeded = () => { const db=r.result; db.createObjectStore('records',{keyPath:'id'}); db.createObjectStore('meta'); };
+        r.onsuccess = () => { idb = r.result; res(); };
+        r.onerror = () => res();
+      }catch(e){ res(); }
+    });
+  }
+  function tx(store, mode, fn){
+    return new Promise((res, rej) => { const t = idb.transaction(store, mode); const s = t.objectStore(store); const out = fn(s); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); });
+  }
+  return {
+    async init(){ await open(); },
+    get usingIDB(){ return !!idb; },
+    async all(){
+      if(idb){ return new Promise(res => { const out=[]; const t=idb.transaction('records'); t.objectStore('records').openCursor().onsuccess = e => { const c=e.target.result; if(c){ out.push(c.value); c.continue(); } else res(out); }; t.onerror=()=>res(out); }); }
+      try{ return JSON.parse(localStorage.getItem(LS_KEY)||'[]'); }catch(e){ return []; }
+    },
+    async putMany(list){
+      if(!list.length) return;
+      if(idb){ return tx('records','readwrite', s => { list.forEach(r => s.put(r)); }); }
+      try{ const map = new Map((JSON.parse(localStorage.getItem(LS_KEY)||'[]')).map(r=>[r.id,r])); list.forEach(r=>map.set(r.id,r)); localStorage.setItem(LS_KEY, JSON.stringify([...map.values()])); }catch(e){}
+    },
+    async clear(){
+      if(idb){ await tx('records','readwrite', s => s.clear()); await tx('meta','readwrite', s => s.clear()); }
+      try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_META); }catch(e){}
+    },
+    async getMeta(){
+      if(idb){ const v = await tx('meta','readonly', s => s.get('meta')); return v || {}; }
+      try{ return JSON.parse(localStorage.getItem(LS_META)||'{}'); }catch(e){ return {}; }
+    },
+    async setMeta(m){
+      if(idb){ return tx('meta','readwrite', s => s.put(m,'meta')); }
+      try{ localStorage.setItem(LS_META, JSON.stringify(m)); }catch(e){}
+    }
+  };
+})();
+
+/* ---------- data layer ---------- */
+const DB = { map:new Map(), meta:{} };
+const live = type => [...DB.map.values()].filter(r => r.type===type && !r.deleted);
+const get = id => { const r = DB.map.get(id); return r && !r.deleted ? r : null; };
+async function save(rec){
+  const r = {...rec, updatedAt: now(), _dirty: 1};
+  if(!r.createdAt) r.createdAt = r.updatedAt;
+  DB.map.set(r.id, r);
+  await Store.putMany([r]);
+  scheduleSync();
+  return r;
+}
+async function saveMany(list){
+  const out = list.map(rec => { const r={...rec, updatedAt:now(), _dirty:1}; if(!r.createdAt) r.createdAt=r.updatedAt; DB.map.set(r.id,r); return r; });
+  await Store.putMany(out); scheduleSync(); return out;
+}
+async function remove(id){ const r = DB.map.get(id); if(r) await save({...r, deleted:true}); }
+async function saveMeta(patch){ DB.meta = {...DB.meta, ...patch}; await Store.setMeta(DB.meta); }
+const settings = () => ({...DEFAULTS, ...(DB.meta.settings||{})});
+
+function contactName(c){ if(!c) return 'Contact supprimé'; return c.artist || c.name || (c.instagram ? '@'+igHandle(c.instagram) : '') || c.email || c.phone || 'Sans nom'; }
+function contactSub(c){ const parts=[]; if(c.artist && c.name) parts.push(c.name); const co=c.companyId&&get(c.companyId); if(co&&!co.deleted) parts.push(co.name); if(c.phone) parts.push(c.phone); else if(c.instagram) parts.push('@'+String(c.instagram).replace(/^@/,'')); else if(c.email) parts.push(c.email); return parts.join(' · '); }
+const dealsOf = cid => live('deal').filter(d => d.contactId===cid).sort((a,b)=>b.createdAt-a.createdAt);
+const pipelines = () => { const l = live('pipeline').filter(p=>Array.isArray(p.stages)&&p.stages.length).sort((a,b)=>(a.order||0)-(b.order||0)||(a.createdAt||0)-(b.createdAt||0)); return l.some(p=>p.id===MAIN_PIPE) ? l : [DEFAULT_PIPELINE, ...l]; };
+const pipeById = id => { const l = pipelines(); return l.find(p=>p.id===id) || l.find(p=>p.id===MAIN_PIPE) || l[0]; };
+const pipeOf = d => pipeById(d.pipelineId || MAIN_PIPE);
+const openStages = pl => pl.stages.filter(s=>!s.won&&!s.lost);
+const wonStage = pl => pl.stages.find(s=>s.won);
+const lostStage = pl => pl.stages.find(s=>s.lost);
+// étape d'un deal (si son étape a été supprimée : première étape en cours du pipeline)
+const stg = d => { const pl = pipeOf(d); return pl.stages.find(s=>s.id===d.stage) || openStages(pl)[0] || pl.stages[0]; };
+const isOpen = d => { const s = stg(d); return !s.won && !s.lost; };
+const stageLabel = d => (pipelines().length>1 ? pipeOf(d).name+' · ' : '') + stg(d).label;
+async function savePipe(pl){
+  const open = pl.stages.filter(s=>!s.won&&!s.lost), won = pl.stages.filter(s=>s.won).slice(0,1), lost = pl.stages.filter(s=>s.lost).slice(0,1);
+  return save({...pl, type:'pipeline', stages:[...open, ...won, ...lost]});
+}
+
+/* ---------- DM Instagram ---------- */
+// fiches « dm » écrites par le script (lecture seule côté app) + fiches « dmflag » écrites par l'app (traité / à répondre)
+const dmFlag = m => get('dmh-'+m.convId);
+const dmContact = m => (m.contactId && get(m.contactId)) || (m.username ? live('contact').find(c => igHandle(c.instagram)===m.username) : null);
+const dmWaiting = m => { const f = dmFlag(m); if(f && f.forceWaiting && (f.updatedAt||0) > (m.lastOut||0)) return true; return !!m.lastIn && m.lastIn > (m.lastOut||0) && m.lastIn > ((f && f.handledAt) || 0); };
+const dmTitle = m => { const c = dmContact(m); return c ? contactName(c) : (m.username ? '@'+m.username : 'Conversation Instagram'); };
+const dmsSorted = () => live('dm').sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
+const dmOfContact = cid => { const c = get(cid); const h = c && igHandle(c.instagram); return dmsSorted().find(m => m.contactId===cid || (h && m.username===h)); };
+function dmRow(m, extra=''){
+  const w = dmWaiting(m);
+  return `<div class="row" data-act="opendm" data-id="${m.id}">${w?'<i class="dot-new"></i>':''}<div class="av">${esc(initials(dmTitle(m).replace(/^@/,'')))}</div><div class="main"><div class="t">${esc(dmTitle(m))}</div><div class="s">${m.lastFromMe?'Toi : ':''}${esc(m.lastText||'')}</div></div><span class="pill ${w?'today':''}">${esc(ago(m.lastAt))}</span>${extra}</div>`;
+}
+
+/* ---------- sync with Apps Script ---------- */
+const Sync = { busy:false, timer:null, status:'off', msg:'' };
+function syncConfigured(){ const s=DB.meta.sync||{}; return !!(s.url && s.key); }
+function scheduleSync(delay=2500){ if(!syncConfigured()) return; clearTimeout(Sync.timer); Sync.timer = setTimeout(()=>syncNow(), delay); }
+async function api(payload){
+  const s = DB.meta.sync||{};
+  const r = await fetch(s.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...payload, key:s.key}), redirect:'follow'});
+  const txt = await r.text();
+  let j; try{ j = JSON.parse(txt); }catch(e){ throw new Error('Réponse illisible du script (vérifie l’URL et le déploiement).'); }
+  if(!j.ok) throw new Error(j.error || 'Erreur du script');
+  return j;
+}
+async function syncNow(manual=false){
+  if(!syncConfigured()){ if(manual) toast('Configure la synchro dans Réglages'); return; }
+  if(Sync.busy) return;
+  if(!navigator.onLine){ Sync.status='warn'; Sync.msg='Hors ligne — synchro à la reconnexion'; paintSync(); return; }
+  Sync.busy = true; Sync.status='warn'; Sync.msg='Synchro…'; paintSync();
+  try{
+    const dirty = [...DB.map.values()].filter(r => r._dirty).map(({_dirty, ...r}) => r);
+    const igForce = !!Sync.igForce; Sync.igForce = false;
+    const res = await api({action:'sync', since: DB.meta.lastServerTs||0, changes: dirty, igForce});
+    // mark pushed as clean (only if not modified meanwhile)
+    const cleaned = [];
+    dirty.forEach(d => { const cur = DB.map.get(d.id); if(cur && cur.updatedAt===d.updatedAt){ const c={...cur}; delete c._dirty; DB.map.set(c.id,c); cleaned.push(c); } });
+    // apply incoming (last-write-wins)
+    const incoming = [];
+    (res.records||[]).forEach(r => { const cur = DB.map.get(r.id); if(!cur || (!cur._dirty && (r.updatedAt||0) >= (cur.updatedAt||0)) || (cur._dirty && (r.updatedAt||0) > (cur.updatedAt||0))){ DB.map.set(r.id, r); incoming.push(r); } });
+    await Store.putMany([...cleaned, ...incoming]);
+    await saveMeta({lastServerTs: res.now, lastSyncAt: now(), ...(res.ig ? {ig: res.ig} : {})});
+    const newDm = incoming.filter(r => r.type==='dm' && !r.deleted && dmWaiting(r) && (r.lastIn||0) > (DB.meta.lastSeenDm||0));
+    if(newDm.length){ toast(`💬 ${newDm.length} DM à répondre`); await saveMeta({lastSeenDm: Math.max(...newDm.map(r=>r.lastIn||0))}); }
+    const newLeads = incoming.filter(r => r.type==='deal' && r.source==='site' && (r.createdAt||0) > (DB.meta.lastSeenSite||0));
+    if(newLeads.length){ toast(`${newLeads.length} nouvelle${newLeads.length>1?'s':''} demande${newLeads.length>1?'s':''} du site 🎧`); await saveMeta({lastSeenSite: now()}); }
+    Sync.status='ok'; Sync.msg='Synchronisé · '+frDateTime(now());
+    if(manual) toast('Synchronisé ✓');
+    if(incoming.length) refresh();
+  }catch(e){
+    Sync.status='bad'; Sync.msg='Échec synchro : '+e.message;
+    if(manual) toast(Sync.msg);
+  }finally{ Sync.busy=false; paintSync(); }
+}
+function paintSync(){
+  const el = $('#syncpill'); if(!el) return;
+  const dirty = [...DB.map.values()].filter(r=>r._dirty).length;
+  let cls = Sync.status, txt;
+  if(!syncConfigured()){ cls=''; txt='Local'; }
+  else if(Sync.busy) txt='Synchro…';
+  else if(!navigator.onLine){ cls='warn'; txt = dirty ? `Hors ligne · ${dirty} en attente` : 'Hors ligne'; }
+  else if(Sync.status==='bad') txt='Erreur synchro';
+  else txt = dirty ? `${dirty} en attente` : 'À jour';
+  el.innerHTML = `<i class="dot ${cls}"></i>${esc(txt)}`;
+  el.title = Sync.msg || '';
+}
+
+/* ---------- navigation ---------- */
+const ICONS = {
+  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  pipeline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>',
+  contacts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.6"/></svg>',
+  dm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8.5 8.5 0 01-12.4 7.6L3 21l1.4-5.4A8.5 8.5 0 1121 12z"/><path d="M8 13l3-3 2.5 2L16 9.5"/></svg>',
+  tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
+};
+const VIEWS = [['today',"Aujourd'hui"],['dm','DM'],['pipeline','Pipeline'],['contacts','Contacts'],['tasks','Tâches'],['settings','Réglages']];
+const UI = { view:'today', dmFilter:'wait', contactFilter:'all', contactQuery:'', taskFilter:'open', sheets:[] };
+function go(v){ UI.view=v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); window.scrollTo(0,0); }
+function renderNav(){
+  const nWait = live('dm').filter(dmWaiting).length;
+  const html = VIEWS.map(([id,l]) => `<button class="${UI.view===id?'on':''}" data-go="${id}">${ICONS[id]}<span>${l}${id==='dm'&&nWait?` · ${nWait}`:''}</span></button>`).join('');
+  $('#bottomnav').innerHTML = html;
+  $('#sidenav').innerHTML = `<div class="brand">KLXT <em>CRM</em></div>` + html;
+}
+
+/* ---------- views ---------- */
+function topbar(title){ return `<header class="top"><h1>${esc(title)}</h1><div class="sync" id="syncpill" data-act="sync"></div></header>`; }
+function render(){
+  renderNav();
+  const m = $('#main');
+  const fn = {today:viewToday, dm:viewDm, pipeline:viewPipeline, contacts:viewContacts, tasks:viewTasks, settings:viewSettings}[UI.view] || viewToday;
+  m.innerHTML = fn();
+  paintSync();
+  if(UI.view==='contacts'){ const s=$('#cq'); if(s && UI._focusSearch){ s.focus(); s.setSelectionRange(s.value.length,s.value.length); UI._focusSearch=false; } }
+  if(UI.view==='pipeline') bindDnD();
+}
+function refresh(){ render(); const top = UI.sheets[UI.sheets.length-1]; if(top && top.refresh) renderSheet(); }
+
+function dealRow(d, extra=''){
+  const c = get(d.contactId);
+  return `<div class="row" data-open-deal="${d.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(stageLabel(d))} · ${esc(euro(d.amount))}</div></div>${extra}</div>`;
+}
+function viewToday(){
+  const t = today();
+  const deals = live('deal');
+  const open = deals.filter(isOpen);
+  const won = deals.filter(d=>stg(d).won);
+  const closed = deals.filter(d=>!isOpen(d));
+  const cashed = won.reduce((s,d)=>s+(+d.amount||0),0) + open.filter(d=>d.depositPaid).reduce((s,d)=>s+(+d.deposit||0),0);
+  const weighted = open.reduce((s,d)=>s+(+d.amount||0)*(stg(d).p||0),0);
+  const conv = closed.length ? Math.round(won.length/closed.length*100) : 0;
+  const follow = open.filter(d => d.nextFollowUp && d.nextFollowUp<=t).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp));
+  const noFollow = open.filter(d => !d.nextFollowUp);
+  const tasks = live('task').filter(k=>!k.done && k.due && k.due<=t).sort((a,b)=>a.due.localeCompare(b.due));
+  const withDeal = new Set(deals.map(d=>d.contactId));
+  const orphan = live('contact').filter(c=>!withDeal.has(c.id) && !c.archived).sort((a,b)=>b.createdAt-a.createdAt);
+  const dmWait = dmsSorted().filter(dmWaiting);
+  const banner = !syncConfigured() ? `<div class="banner">Mode 100 % local. Branche ton script Apps Script dans <a href="#settings" data-go="settings">Réglages</a> pour recevoir les demandes du site et synchroniser téléphone ↔ ordi.</div>` : '';
+  return topbar("Aujourd'hui") + banner + `
+  <div class="stats">
+    <div class="stat"><b>${euro(cashed)}</b><span>Encaissé (soldes + acomptes)</span></div>
+    <div class="stat"><b>${euro(weighted)}</b><span>Pipeline pondéré</span></div>
+    <div class="stat"><b>${open.length}</b><span>Deals ouverts</span></div>
+    <div class="stat"><b>${conv}%</b><span>Conversion (${won.length}/${closed.length} clôturés)</span></div>
+  </div>
+  <div class="twocol"><div>
+  ${dmWait.length || DB.meta.ig?.connected ? `<div class="card"><h2>💬 DM à répondre <span class="n">${dmWait.length}</span></h2>
+    ${dmWait.length ? dmWait.slice(0,8).map(m => dmRow(m) + `<div class="btns" style="margin:-2px 0 8px 46px"><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a><button class="btn s" data-act="dmdone" data-id="${m.id}">Traité ✓</button>${!dealsOf(dmContact(m)?.id).some(isOpen)?`<button class="btn s" data-act="dmdeal" data-id="${m.id}">+ Deal</button>`:''}</div>`).join('') + (dmWait.length>8?`<div class="empty"><a href="#dm" data-go="dm">Voir les ${dmWait.length}</a></div>`:'') : '<div class="empty">Tous tes DM ont une réponse 👌</div>'}
+  </div>` : ''}
+  <div class="card"><h2>À relancer <span class="n">${follow.length}</span></h2>
+    ${follow.length ? follow.map(d => { const c=get(d.contactId); const wa=waLink(c?.phone); return dealRow(d, `<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`) + `<div class="btns" style="margin:-2px 0 8px 46px">${wa?`<a class="btn s" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn s" data-act="followed" data-id="${d.id}">Relancé ✓</button><button class="btn s" data-act="advance" data-id="${d.id}">Étape suivante →</button></div>`; }).join('') : '<div class="empty">Rien à relancer aujourd’hui 👌</div>'}
+    ${noFollow.length ? `<div class="empty" style="margin-top:6px">${noFollow.length} deal${noFollow.length>1?'s':''} ouvert${noFollow.length>1?'s':''} sans date de relance.</div>`:''}
+  </div>
+  <div class="card"><h2>Tâches du jour <span class="n">${tasks.length}</span></h2>
+    ${tasks.length ? tasks.map(taskRow).join('') : '<div class="empty">Aucune tâche en retard.</div>'}
+  </div></div><div>
+  <div class="card"><h2>Leads sans deal <span class="n">${orphan.length}</span></h2>
+    ${orphan.length ? orphan.slice(0,12).map(c => `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(contactSub(c)||'Ajouté le '+frDate(c.createdAt))}</div></div><button class="btn s" data-act="newdeal" data-cid="${c.id}">+ Deal</button></div>`).join('') + (orphan.length>12?`<div class="empty"><a href="#contacts" data-act="orphans">Voir les ${orphan.length}</a></div>`:'') : '<div class="empty">Tous tes contacts ont un deal.</div>'}
+  </div></div></div>
+  <button class="fab" data-act="quickadd" aria-label="Ajouter">+</button>`;
+}
+
+function viewDm(){
+  const all = dmsSorted();
+  const withOpen = new Set(live('deal').filter(isOpen).map(d=>d.contactId));
+  let list = all;
+  if(UI.dmFilter==='wait') list = all.filter(dmWaiting);
+  if(UI.dmFilter==='nodeal') list = all.filter(m => { const c=dmContact(m); return !c || !withOpen.has(c.id); });
+  if(UI.dmFilter==='deal') list = all.filter(m => { const c=dmContact(m); return c && withOpen.has(c.id); });
+  const ig = DB.meta.ig || {};
+  const f = (id,l) => `<span class="chip ${UI.dmFilter===id?'on':''}" data-act="dmfilter" data-v="${id}">${l}</span>`;
+  const status = !ig.connected
+    ? `<div class="banner">${all.length ? 'Instagram n’est plus branché sur ton script.' : 'Tes DM Instagram ne sont pas encore branchés.'} Suis l’étape 6 du guide (LISEZMOI) : app Meta → token → <code>igConnect</code>. Ensuite tes conversations arrivent ici toutes seules.</div>`
+    : (ig.error ? `<div class="banner" style="border-color:rgba(255,77,94,.4);background:rgba(255,77,94,.08);color:#ffd0d5">⚠️ ${esc(ig.error)}</div>` : '');
+  return topbar('DM Instagram') + status + `
+  <div class="chips">${f('wait','À répondre · '+all.filter(dmWaiting).length)}${f('all','Toutes')}${f('nodeal','Sans deal en cours')}${f('deal','Deal en cours')}</div>
+  <div class="card">${list.map(m=>dmRow(m)).join('') || `<div class="empty">${UI.dmFilter==='wait' ? 'Rien en attente 👌' : 'Aucune conversation.'}</div>`}</div>
+  ${ig.connected ? `<div class="btns"><button class="btn s" data-act="dmrefresh">Rafraîchir les DM</button><span class="empty">${ig.lastOk ? 'Dernière lecture : '+esc(frDateTime(ig.lastOk)) : ''}</span></div>` : ''}`;
+}
+
+function viewPipeline(){
+  const pls = pipelines();
+  const pl = pipeById(UI.pipeId || DB.meta.pipeView); UI.pipeId = pl.id;
+  const deals = live('deal').filter(d=>pipeOf(d).id===pl.id);
+  const showClosed = !!UI.showClosed;
+  const stages = showClosed ? pl.stages : openStages(pl);
+  return topbar('Pipeline') + `
+  <div class="chips">${pls.map(p=>`<span class="chip ${p.id===pl.id?'on':''}" data-act="pipesel" data-v="${p.id}">${esc(p.name)}</span>`).join('')}<span class="chip" data-act="pipenew">+ Pipeline</span></div>
+  <div class="chips"><span class="chip ${!showClosed?'on':''}" data-act="closed" data-v="0">En cours</span><span class="chip ${showClosed?'on':''}" data-act="closed" data-v="1">Tout afficher</span><span class="chip" data-act="pipeedit" data-id="${pl.id}">✏️ Modifier les étapes</span></div>
+  <div class="board">${stages.map(s => { const list = deals.filter(d=>stg(d).id===s.id).sort((a,b)=>(a.nextFollowUp||'9').localeCompare(b.nextFollowUp||'9')); const sum=list.reduce((x,d)=>x+(+d.amount||0),0);
+    return `<div class="col" data-stage="${s.id}"><h3><span>${esc(s.label)}</span><small>${list.length} · ${euro(sum)}</small></h3><div class="list">${list.map(d => { const c=get(d.contactId); return `<div class="deal" draggable="true" data-open-deal="${d.id}" data-id="${d.id}"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(d.title||'Prod')}</div><div class="b"><span class="amt">${euro(d.amount)}</span>${d.nextFollowUp&&isOpen(d)?`<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`:''}${d.depositPaid?'<span class="pill ok">Acompte ✓</span>':''}</div></div>`; }).join('') || '<div class="empty">—</div>'}</div></div>`; }).join('')}</div>
+  <button class="fab" data-act="newdeal" data-pid="${pl.id}" aria-label="Nouveau deal">+</button>`;
+}
+function bindDnD(){
+  document.querySelectorAll('.deal[draggable]').forEach(el => el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', el.dataset.id); }));
+  document.querySelectorAll('.col').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('over'); });
+    col.addEventListener('dragleave', () => col.classList.remove('over'));
+    col.addEventListener('drop', async e => { e.preventDefault(); col.classList.remove('over'); const id=e.dataTransfer.getData('text/plain'); const d=get(id); if(d && d.stage!==col.dataset.stage){ await setStage(d, col.dataset.stage); } });
+  });
+}
+
+function viewContacts(){
+  const q = UI.contactQuery.trim().toLowerCase();
+  const deals = live('deal');
+  const withDeal = new Set(deals.map(d=>d.contactId));
+  const clients = new Set(deals.filter(d=>stg(d).won).map(d=>d.contactId));
+  const openSet = new Set(deals.filter(isOpen).map(d=>d.contactId));
+  let list = live('contact');
+  if(UI.contactFilter==='nodeal') list = list.filter(c=>!withDeal.has(c.id));
+  if(UI.contactFilter==='open') list = list.filter(c=>openSet.has(c.id));
+  if(UI.contactFilter==='clients') list = list.filter(c=>clients.has(c.id));
+  if(UI.contactFilter==='lives') list = list.filter(c=>/\bSLJ\b/i.test(c.tags||'') || c.source==='live');
+  if(q) list = list.filter(c => [c.name,c.artist,c.email,c.phone,c.instagram,c.tiktok,c.youtube,c.tags,c.city,c.style].join(' ').toLowerCase().includes(q));
+  if(UI.contactFilter==='companies'){
+    let cos = live('company'); if(q) cos = cos.filter(o => [o.name,o.city,o.description,o.website,o.instagram].join(' ').toLowerCase().includes(q));
+    cos.sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}));
+    const nb = id => live('contact').filter(c=>c.companyId===id).length;
+    const f0 = (id,l) => `<span class="chip ${UI.contactFilter===id?'on':''}" data-act="cfilter" data-v="${id}">${l}</span>`;
+    return topbar('Contacts') + `
+  <input type="search" class="search" id="cq" placeholder="Rechercher une entreprise…" value="${esc(UI.contactQuery)}">
+  <div class="chips">${f0('all','Tous')}${f0('lives','Lives SLJ')}${f0('open','Deal en cours')}${f0('nodeal','Sans deal')}${f0('clients','Clients')}${f0('companies','🏢 Entreprises')}</div>
+  <div class="card"><h2>${cos.length} entreprise${cos.length>1?'s':''}</h2>
+  ${cos.map(o => `<div class="row" data-act="opencompany" data-id="${o.id}"><div class="av">🏢</div><div class="main"><div class="t">${esc(o.name)}</div><div class="s">${esc([o.kind,o.city,nb(o.id)+' contact'+(nb(o.id)>1?'s':'')].filter(Boolean).join(' · '))}</div></div></div>`).join('') || '<div class="empty">Aucune entreprise.</div>'}
+  </div>
+  <button class="fab" data-act="newcompany" aria-label="Nouvelle entreprise">+</button>`;
+  }
+  list.sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr',{sensitivity:'base'}));
+  const f = (id,l) => `<span class="chip ${UI.contactFilter===id?'on':''}" data-act="cfilter" data-v="${id}">${l}</span>`;
+  return topbar('Contacts') + `
+  <input type="search" class="search" id="cq" placeholder="Rechercher (nom, tél., Insta…)" value="${esc(UI.contactQuery)}">
+  <div class="chips">${f('all','Tous')}${f('lives','Lives SLJ')}${f('open','Deal en cours')}${f('nodeal','Sans deal')}${f('clients','Clients')}${f('companies','🏢 Entreprises')}</div>
+  <div class="card"><h2>${list.length} contact${list.length>1?'s':''}</h2>
+  ${list.map(c => `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(contactSub(c))}</div></div>${clients.has(c.id)?'<span class="pill ok">Client</span>':(openSet.has(c.id)?'<span class="pill today">En cours</span>':'')}</div>`).join('') || '<div class="empty">Aucun contact.</div>'}
+  </div>
+  <button class="fab" data-act="newcontact" aria-label="Nouveau contact">+</button>`;
+}
+
+function taskRow(k){
+  const c = k.contactId ? get(k.contactId) : null;
+  return `<div class="row"><label class="chk" style="padding:0"><input type="checkbox" data-act="toggletask" data-id="${k.id}" ${k.done?'checked':''}></label><div class="main" data-open-task="${k.id}"><div class="t" style="${k.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(k.title)}</div><div class="s">${c?esc(contactName(c)):''}</div></div>${k.due&&!k.done?`<span class="pill ${dueClass(k.due)}">${esc(dueLabel(k.due))}</span>`:''}</div>`;
+}
+function viewTasks(){
+  let list = live('task');
+  if(UI.taskFilter==='open') list = list.filter(k=>!k.done);
+  if(UI.taskFilter==='done') list = list.filter(k=>k.done);
+  list.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const f = (id,l) => `<span class="chip ${UI.taskFilter===id?'on':''}" data-act="tfilter" data-v="${id}">${l}</span>`;
+  return topbar('Tâches') + `<div class="chips">${f('open','À faire')}${f('done','Faites')}${f('all','Toutes')}</div>
+  <div class="card">${list.map(taskRow).join('') || '<div class="empty">Aucune tâche.</div>'}</div>
+  <button class="fab" data-act="newtask" aria-label="Nouvelle tâche">+</button>`;
+}
+
+function viewSettings(){
+  const s = DB.meta.sync||{}; const st = settings();
+  const counts = ['contact','deal','task','note','company'].map(t=>live(t).length);
+  return topbar('Réglages') + `
+  <div class="card"><h2>Synchronisation Apps Script</h2>
+    <p class="empty" style="margin-top:0">Colle l’URL de déploiement de ton script (…/exec) et la clé secrète définie dedans. Sans ça, l’app fonctionne en local uniquement.</p>
+    <form id="syncform">
+      <label class="f"><span>URL du script</span><input type="url" name="url" value="${esc(s.url||'')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label class="f"><span>Clé secrète</span><input type="password" name="key" value="${esc(s.key||'')}" autocomplete="off"></label>
+      <div class="btns"><button class="btn p" type="submit">Enregistrer & tester</button><button class="btn" type="button" data-act="syncfull">Resynchroniser tout</button></div>
+    </form>
+    <p class="empty">${esc(Sync.msg || (DB.meta.lastSyncAt ? 'Dernière synchro : '+frDateTime(DB.meta.lastSyncAt) : 'Jamais synchronisé'))}</p>
+  </div>
+  <div class="card"><h2>DM Instagram</h2>
+    ${(() => { const ig = DB.meta.ig||{}; if(!ig.connected) return `<p class="empty" style="margin:0">Pas encore branché. Suis l’étape 6 du guide (app Meta, token, puis <code>igConnect</code> dans le script). Tes DM arrivent ensuite dans l’onglet DM.</p>`;
+      return `<p class="empty" style="margin:0">Branché sur <b>@${esc(ig.username)}</b>${ig.lastOk?' · dernière lecture '+esc(frDateTime(ig.lastOk)):''}${ig.expires?' · token renouvelé automatiquement (expire le '+esc(frDate(ig.expires))+' si le script ne tourne plus)':''}</p>${ig.error?`<p class="empty" style="color:var(--bad)">⚠️ ${esc(ig.error)}</p>`:''}<div class="btns" style="margin-top:8px"><button class="btn s" data-act="dmrefresh">Rafraîchir les DM</button></div>`; })()}
+  </div>
+  <div class="card"><h2>Tarifs par défaut</h2>
+    <form id="prefsform"><div class="grid2">
+      <label class="f"><span>Prix d’une prod (€)</span><input type="number" name="price" value="${esc(st.price)}"></label>
+      <label class="f"><span>Acompte (€)</span><input type="number" name="deposit" value="${esc(st.deposit)}"></label>
+    </div><button class="btn" type="submit">Enregistrer</button></form>
+  </div>
+  <div class="card"><h2>Données</h2>
+    <p class="empty" style="margin-top:0">${counts[0]} contacts · ${counts[1]} deals · ${counts[2]} tâches · ${counts[3]} notes · ${counts[4]} entreprises — stockage ${Store.usingIDB?'IndexedDB':'localStorage'}</p>
+    <div class="btns">
+      <button class="btn" data-act="export">Exporter (JSON)</button>
+      <button class="btn" data-act="import">Importer un fichier</button>
+      <button class="btn d" data-act="wipe">Tout effacer sur cet appareil</button>
+    </div>
+    <p class="empty">L’import accepte une sauvegarde de l’app (.json) ou un export de contacts HubSpot (.csv).</p>
+  </div>
+  <div class="card"><h2>Installer l’app</h2>
+    <p class="empty" style="margin:0">iPhone : Safari → Partager → « Sur l’écran d’accueil ». Android/Chrome : menu ⋮ → « Installer l’application ». Ordinateur : icône d’installation dans la barre d’adresse de Chrome/Edge.</p>
+    <p class="empty">Version ${APP_VERSION}</p>
+  </div>`;
+}
+
+/* ---------- sheets (modals) ---------- */
+function openSheet(kind, opts={}){ UI.sheets.push({kind, ...opts, refresh:true}); renderSheet(); }
+function closeSheet(){ UI.sheets.pop(); renderSheet(); render(); }
+function renderSheet(){
+  const top = UI.sheets[UI.sheets.length-1];
+  const host = $('#sheets');
+  if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
+  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, deal:sheetDeal, task:sheetTask, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
+  const body = fn(top);
+  if(body==null){ UI.sheets.pop(); return renderSheet(); }
+  host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog"><div class="grab"></div>${body}</div></div>`;
+  document.body.style.overflow='hidden';
+  const af = host.querySelector('[autofocus]'); if(af && matchMedia('(min-width:900px)').matches) af.focus();
+  if(top.kind==='dm'){ const sh = host.querySelector('.sheet'); const th = host.querySelector('#thread'); if(sh && th) sh.scrollTop = th.offsetTop + th.offsetHeight - sh.clientHeight + 80; }
+}
+const sheetHead = (title, extra='') => `<header><h2>${esc(title)}</h2>${extra}<button class="x" data-act="close" aria-label="Fermer">×</button></header>`;
+
+function sheetContact({id}){
+  const c = get(id); if(!c) return null;
+  const deals = dealsOf(id);
+  const tasks = live('task').filter(k=>k.contactId===id).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9'));
+  const notes = live('note').filter(n=>n.contactId===id).sort((a,b)=>b.createdAt-a.createdAt);
+  const wa = waLink(c.phone), ig = igLink(c.instagram), tt = ttLink(c.tiktok), yt = ytLink(c.youtube);
+  const lives = notes.filter(n=>/^🎤/.test(n.body)).length;
+  return sheetHead(contactName(c), `<button class="btn s" data-act="editcontact" data-id="${id}">Modifier</button>`) + `
+  <div class="s" style="color:var(--muted);margin:-6px 0 12px">${esc([c.artist&&c.name?c.name:'', c.phone, c.email].filter(Boolean).join(' · '))}</div>
+  <div class="btns">
+    ${wa?`<a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+    ${ig?`<a class="btn" href="${ig}" target="_blank" rel="noopener">Instagram</a>`:''}
+    ${tt?`<a class="btn" href="${esc(tt)}" target="_blank" rel="noopener">TikTok</a>`:''}
+    ${yt?`<a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">YouTube</a>`:''}
+    ${c.phone?`<button class="btn" data-act="copy" data-v="${esc(c.phone)}">Copier le n°</button>`:''}
+    ${c.email?`<button class="btn" data-act="copy" data-v="${esc(c.email)}">Copier l’email</button>`:''}
+  </div>
+  ${(() => { const co = c.companyId && get(c.companyId); const bits = [c.city?'📍 '+esc(c.city):'', c.style?'🎧 '+esc(c.style):'', co&&!co.deleted?`🏢 <a href="#" data-act="opencompany" data-id="${co.id}">${esc(co.name)}</a>`:''].filter(Boolean); return bits.length?`<div class="s" style="margin:8px 0">${bits.join(' · ')}</div>`:''; })()}
+  ${c.tags?`<div class="sec">Tags</div><div>${esc(c.tags)}</div>`:''}
+  ${(() => { const m = dmOfContact(id); if(!m) return ''; const last = (m.messages||[]).slice(-3); return `<div class="sec">DM Instagram ${dmWaiting(m)?'· <b style="color:var(--accent2)">à répondre</b>':''}</div><div class="thread">${last.map(x=>`<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('')}</div><div class="btns"><button class="btn s" data-act="opendm" data-id="${m.id}">Voir la conversation</button><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a></div>`; })()}
+  ${lives?`<div class="sec">Lives</div><div>${lives} participation${lives>1?'s':''} aux Street Live Jam</div>`:''}
+  <div class="sec">Deals</div>
+  ${deals.map(d => `<div class="row" data-open-deal="${d.id}"><div class="main"><div class="t">${esc(d.title||'Prod')}</div><div class="s">${esc(stageLabel(d))} · ${euro(d.amount)}</div></div>${d.nextFollowUp&&isOpen(d)?`<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`:''}</div>`).join('') || '<div class="empty">Aucun deal.</div>'}
+  <button class="btn s" data-act="newdeal" data-cid="${id}" style="margin-top:6px">+ Nouveau deal</button>
+  <div class="sec">Tâches</div>
+  ${tasks.map(taskRow).join('') || '<div class="empty">Aucune tâche.</div>'}
+  <button class="btn s" data-act="newtask" data-cid="${id}" style="margin-top:6px">+ Tâche</button>
+  <div class="sec">Notes</div>
+  <form id="noteform" data-cid="${id}"><textarea name="body" placeholder="Ajouter une note…" style="min-height:60px"></textarea><button class="btn s" type="submit" style="margin:6px 0 10px">Ajouter la note</button></form>
+  ${notes.map(n => `<div class="note"><small>${esc(frDateTime(n.createdAt))}${n.dealId?' · '+esc(get(n.dealId)?.title||''):''} <a href="#" data-act="delnote" data-id="${n.id}" style="float:right;color:var(--muted)">supprimer</a></small>${esc(n.body)}</div>`).join('')}
+  <div class="sec">Fiche</div>
+  <div class="empty">Créé le ${esc(frDate(c.createdAt))}${c.source?' · source : '+esc(c.source):''}</div>`;
+}
+function sheetDm({id}){
+  const m = get(id); if(!m) return null;
+  const c = dmContact(m); const w = dmWaiting(m);
+  const deals = c ? dealsOf(c.id) : []; const open = deals.find(isOpen);
+  UI._dmScroll = true;
+  return sheetHead(dmTitle(m)) + `
+  <div class="s" style="color:var(--muted);margin:-6px 0 10px">${m.username?'@'+esc(m.username)+' · ':''}${w?'<b style="color:var(--accent2)">À répondre</b>':'Répondu'}</div>
+  <div class="btns">
+    <a class="btn p" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a>
+    ${w ? `<button class="btn" data-act="dmdone" data-id="${m.id}">Traité ✓</button>` : `<button class="btn" data-act="dmundo" data-id="${m.id}">Remettre à répondre</button>`}
+  </div>
+  <div class="btns" style="margin-top:8px">
+    ${c ? `<button class="btn s" data-open-contact="${c.id}">Fiche contact</button>` : ''}
+    ${open ? `<button class="btn s" data-open-deal="${open.id}">Deal : ${esc(stg(open).label)}</button>` : `<button class="btn s" data-act="dmdeal" data-id="${m.id}">+ Deal</button>`}
+    ${c && waLink(c.phone) ? `<a class="btn s" href="${waLink(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+  </div>
+  <div class="sec">Conversation</div>
+  <div class="thread" id="thread">${(m.messages||[]).map(x => `<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('') || '<div class="empty">Aucun message récupéré.</div>'}</div>
+  <div class="empty">Tu réponds dans Instagram ; la conversation se met à jour ici à la prochaine synchro (2 à 10 min). Le CRM garde les 40 derniers messages de chaque conversation.</div>`;
+}
+function sheetEditContact({id, prefill}){
+  const c = id ? get(id) : (prefill||{});
+  if(id && !c) return null;
+  return sheetHead(id ? 'Modifier le contact' : 'Nouveau contact') + `
+  <form id="contactform" data-id="${id||''}">
+    <label class="f"><span>Nom de scène / artiste</span><input type="text" name="artist" value="${esc(c.artist)}" autofocus></label>
+    <label class="f"><span>Nom complet</span><input type="text" name="name" value="${esc(c.name)}"></label>
+    <div class="grid2"><label class="f"><span>Téléphone / WhatsApp</span><input type="tel" name="phone" value="${esc(c.phone)}"></label>
+    <label class="f"><span>Instagram</span><input type="text" name="instagram" value="${esc(c.instagram)}" placeholder="@pseudo"></label></div>
+    <label class="f"><span>Email</span><input type="email" name="email" value="${esc(c.email)}"></label>
+    <div class="grid2"><label class="f"><span>TikTok</span><input type="text" name="tiktok" value="${esc(c.tiktok)}"></label>
+    <label class="f"><span>YouTube</span><input type="text" name="youtube" value="${esc(c.youtube)}"></label></div>
+    <div class="grid2"><label class="f"><span>Ville</span><input type="text" name="city" value="${esc(c.city)}"></label>
+    <label class="f"><span>Style</span><input type="text" name="style" value="${esc(c.style)}"></label></div>
+    <label class="f"><span>Entreprise</span><select name="companyId"><option value="">—</option>${live('company').sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')).map(o=>`<option value="${o.id}" ${o.id===c.companyId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
+    <label class="f"><span>Tags (live, SLJ, rap…)</span><input type="text" name="tags" value="${esc(c.tags)}"></label>
+    <label class="f"><span>Source</span><select name="source">${['','live','site','instagram','bouche-à-oreille','hubspot','autre'].map(s=>`<option ${c.source===s?'selected':''} value="${s}">${s||'—'}</option>`).join('')}</select></label>
+    ${!id?`<label class="chk"><input type="checkbox" name="withDeal" checked> Créer aussi un deal « ${esc((openStages(pipeById(MAIN_PIPE))[0]||{}).label||'')} »</label>`:''}
+    <div class="btns" style="margin-top:10px"><button class="btn p" type="submit">Enregistrer</button>${id?`<button class="btn d" type="button" data-act="delcontact" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>`;
+}
+function sheetDeal({id, contactId, pipelineId}){
+  const isNew = !id;
+  const st = settings();
+  let d;
+  if(id) d = get(id);
+  else { const pl0 = pipeById(pipelineId || MAIN_PIPE); const s0 = openStages(pl0)[0] || pl0.stages[0]; d = {pipelineId:pl0.id, stage:s0.id, amount:st.price, deposit:st.deposit, contactId, title:'Prod', nextFollowUp:addDays(s0.follow??3)}; }
+  if(!d) return null;
+  const pl = pipeOf(d), cur = stg(d), pls = pipelines();
+  const bar = openStages(pl).concat(wonStage(pl)||[]);
+  const c = d.contactId ? get(d.contactId) : null;
+  const idx = bar.findIndex(s=>s.id===cur.id);
+  const contacts = live('contact').sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  const contract = !isNew ? live('contract').filter(k=>k.dealId===id).sort((a,b)=>b.createdAt-a.createdAt)[0] : null;
+  const solde = Math.max(0,(+d.amount||0)-(+d.deposit||0));
+  const wa = c ? waLink(c.phone) : '';
+  return sheetHead(isNew ? 'Nouveau deal' : (c ? contactName(c) : d.title)) + `
+  ${!isNew?`<div class="stagebar">${bar.map((s,i)=>`<i class="${i<=idx&&!cur.lost?'on':''}"></i>`).join('')}</div>`:''}
+  ${!isNew && c ? `<div class="btns" style="margin-bottom:12px"><button class="btn s" data-open-contact="${c.id}">Voir la fiche</button>${wa?`<a class="btn s" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}${isOpen(d)?`<button class="btn s" data-act="advance" data-id="${id}">Étape suivante →</button>`:''}</div>`:''}
+  <form id="dealform" data-id="${id||''}">
+    ${isNew || !c ? `<label class="f"><span>Contact</span><select name="contactId" required><option value="">Choisir…</option>${contacts.map(x=>`<option value="${x.id}" ${x.id===d.contactId?'selected':''}>${esc(contactName(x))}</option>`).join('')}</select></label>` : `<input type="hidden" name="contactId" value="${c.id}">`}
+    <label class="f"><span>Intitulé</span><input type="text" name="title" value="${esc(d.title)}"></label>
+    ${pls.length>1 ? `<label class="f"><span>Pipeline</span><select name="pipelineId">${pls.map(p=>`<option value="${p.id}" ${p.id===pl.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="pipelineId" value="${pl.id}">`}
+    <label class="f"><span>Étape</span><select name="stage">${stageOptions(pl, cur.id)}</select></label>
+    <div class="grid2"><label class="f"><span>Prix (€)</span><input type="number" name="amount" value="${esc(d.amount)}"></label>
+    <label class="f"><span>Acompte (€)</span><input type="number" name="deposit" value="${esc(d.deposit)}"></label></div>
+    <div class="empty" style="margin:-4px 0 6px">Solde : ${euro(solde)}</div>
+    <label class="chk"><input type="checkbox" name="depositPaid" ${d.depositPaid?'checked':''}> Acompte reçu</label>
+    <label class="chk"><input type="checkbox" name="balancePaid" ${d.balancePaid?'checked':''}> Solde reçu (passe le deal en « Paiement effectué »)</label>
+    <label class="f" style="margin-top:6px"><span>Prochaine relance</span><input type="date" name="nextFollowUp" value="${esc(d.nextFollowUp)}"></label>
+    <label class="f"><span>Description</span><textarea name="description">${esc(d.description)}</textarea></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button>${!isNew?`${isOpen(d)?`<button class="btn" type="button" data-act="lost" data-id="${id}">Marquer perdu</button>`:''}<button class="btn d" type="button" data-act="deldeal" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>
+  ${!isNew ? `<div class="sec">Contrat de prod (Portant)</div>
+  ${contract ? `<div class="note"><small>Demandé le ${esc(frDateTime(contract.createdAt))}</small>Statut : <b>${esc({pending:'En attente de synchro',sent:'Envoyé à Portant',error:'Erreur'}[contract.status]||contract.status)}</b>${contract.error?'<br>'+esc(contract.error):''}${contract.link?`<br><a href="${esc(contract.link)}" target="_blank" rel="noopener">Ouvrir le contrat</a>`:''}</div>`:''}
+  <button class="btn" data-act="contract" data-id="${id}">${contract?'Regénérer le contrat':'Générer le contrat'}</button>
+  ${!syncConfigured()?'<div class="empty">Nécessite la synchro Apps Script (Réglages).</div>':''}
+  <div class="sec">Notes du deal</div>
+  <form id="noteform" data-cid="${d.contactId}" data-did="${id}"><textarea name="body" placeholder="Ajouter une note…" style="min-height:60px"></textarea><button class="btn s" type="submit" style="margin:6px 0 10px">Ajouter la note</button></form>
+  ${live('note').filter(n=>n.dealId===id).sort((a,b)=>b.createdAt-a.createdAt).map(n=>`<div class="note"><small>${esc(frDateTime(n.createdAt))}</small>${esc(n.body)}</div>`).join('')}
+  ` : ''}`;
+}
+function stageOptions(pl, sel){ return pl.stages.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.label)}</option>`).join(''); }
+function sheetPipe({id}){
+  const pl = pipelines().find(p=>p.id===id); if(!pl) return null;
+  const counts = {}; live('deal').filter(d=>pipeOf(d).id===pl.id).forEach(d=>{ const k=stg(d).id; counts[k]=(counts[k]||0)+1; });
+  const open = openStages(pl);
+  const row = (s, i, closing) => `<div class="stg" data-sid="${s.id}">
+    <input type="text" data-k="label" value="${esc(s.label)}" aria-label="Nom de l’étape">
+    ${closing ? `<div class="empty" style="padding-bottom:0">${s.won?'✅ Gagné':'❌ Perdu'} · ${counts[s.id]||0} deal${(counts[s.id]||0)>1?'s':''}</div>` : `
+    <div class="stg-meta"><label>Relance <input type="number" data-k="follow" min="0" max="365" value="${esc(s.follow??3)}"> j</label><label>Proba <input type="number" data-k="p" min="0" max="100" value="${Math.round((s.p??0)*100)}"> %</label><span>${counts[s.id]||0} deal${(counts[s.id]||0)>1?'s':''}</span></div>
+    <div class="btns"><button type="button" class="btn s" data-act="stgmove" data-dir="-1" data-id="${pl.id}" data-sid="${s.id}" ${i===0?'disabled':''} aria-label="Monter">↑</button><button type="button" class="btn s" data-act="stgmove" data-dir="1" data-id="${pl.id}" data-sid="${s.id}" ${i===open.length-1?'disabled':''} aria-label="Descendre">↓</button><button type="button" class="btn s d" data-act="stgdel" data-id="${pl.id}" data-sid="${s.id}" ${open.length<2?'disabled':''}>Supprimer</button></div>`}
+  </div>`;
+  return sheetHead('Modifier le pipeline') + `
+  <form id="pipeform" data-id="${pl.id}">
+    <label class="f"><span>Nom du pipeline</span><input type="text" data-k="name" value="${esc(pl.name)}"></label>
+    <div class="sec">Étapes en cours (dans l’ordre)</div>
+    ${open.map((s,i)=>row(s,i,false)).join('')}
+    <button type="button" class="btn s" data-act="stgadd" data-id="${pl.id}">+ Ajouter une étape</button>
+    <div class="sec">Clôture</div>
+    ${[wonStage(pl), lostStage(pl)].filter(Boolean).map(s=>row(s,0,true)).join('')}
+    <p class="empty">Les étapes de clôture se renomment mais ne se suppriment pas : elles servent à l’encaissé et au taux de conversion. « Relance » = nombre de jours avant la prochaine relance quand un deal arrive dans l’étape ; « Proba » = poids dans le pipeline pondéré. Les modifications s’enregistrent toutes seules.</p>
+  </form>
+  <div class="btns" style="margin-top:6px">${pl.id===MAIN_PIPE ? '<span class="empty">Pipeline principal : il reçoit les demandes du site et les inscriptions aux lives, il ne peut pas être supprimé.</span>' : `<button class="btn d" data-act="pipedel" data-id="${pl.id}">Supprimer ce pipeline</button>`}</div>`;
+}
+function sheetTask({id, contactId}){
+  const k = id ? get(id) : {title:'', due:today(), contactId};
+  if(!k) return null;
+  const contacts = live('contact').sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  return sheetHead(id?'Tâche':'Nouvelle tâche') + `
+  <form id="taskform" data-id="${id||''}">
+    <label class="f"><span>Tâche</span><input type="text" name="title" value="${esc(k.title)}" required autofocus></label>
+    <label class="f"><span>Échéance</span><input type="date" name="due" value="${esc(k.due)}"></label>
+    <label class="f"><span>Détails</span><textarea name="body" style="min-height:60px">${esc(k.body||'')}</textarea></label>
+    <label class="f"><span>Contact (optionnel)</span><select name="contactId"><option value="">—</option>${contacts.map(x=>`<option value="${x.id}" ${x.id===k.contactId?'selected':''}>${esc(contactName(x))}</option>`).join('')}</select></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button>${id?`<button class="btn d" type="button" data-act="deltask" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>`;
+}
+function sheetCompany({id}){
+  const o = get(id); if(!o) return null;
+  const cs = live('contact').filter(c=>c.companyId===id).sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  const ig = igLink(o.instagram), web = o.website ? (/^https?:/.test(o.website)?o.website:'https://'+o.website) : '';
+  return sheetHead(o.name, `<button class="btn s" data-act="editcompany" data-id="${id}">Modifier</button>`) + `
+  <div class="s" style="color:var(--muted);margin:-6px 0 12px">${esc([o.kind,o.industry,o.city].filter(Boolean).join(' · '))}</div>
+  ${o.description?`<div style="margin-bottom:10px">${esc(o.description)}</div>`:''}
+  <div class="btns">${web?`<a class="btn" href="${esc(web)}" target="_blank" rel="noopener">Site</a>`:''}${ig?`<a class="btn" href="${ig}" target="_blank" rel="noopener">Instagram</a>`:''}${o.phone?`<button class="btn" data-act="copy" data-v="${esc(o.phone)}">Copier le n°</button>`:''}</div>
+  <div class="sec">Contacts (${cs.length})</div>
+  ${cs.map(c => `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(contactSub(c))}</div></div></div>`).join('') || '<div class="empty">Aucun contact lié. Lie un contact depuis sa fiche (Modifier → Entreprise).</div>'}
+  ${o.notes?`<div class="sec">Notes</div><div class="note">${esc(o.notes)}</div>`:''}`;
+}
+function sheetEditCompany({id}){
+  const o = id ? get(id) : {};
+  if(id && !o) return null;
+  return sheetHead(id?'Modifier l’entreprise':'Nouvelle entreprise') + `
+  <form id="companyform" data-id="${id||''}">
+    <label class="f"><span>Nom</span><input type="text" name="name" value="${esc(o.name)}" required autofocus></label>
+    <div class="grid2"><label class="f"><span>Type (partenaire, studio…)</span><input type="text" name="kind" value="${esc(o.kind)}"></label>
+    <label class="f"><span>Ville</span><input type="text" name="city" value="${esc(o.city)}"></label></div>
+    <label class="f"><span>Description</span><textarea name="description" style="min-height:60px">${esc(o.description)}</textarea></label>
+    <div class="grid2"><label class="f"><span>Site web</span><input type="text" name="website" value="${esc(o.website)}"></label>
+    <label class="f"><span>Instagram</span><input type="text" name="instagram" value="${esc(o.instagram)}"></label></div>
+    <label class="f"><span>Téléphone</span><input type="tel" name="phone" value="${esc(o.phone)}"></label>
+    <div class="btns" style="margin-top:10px"><button class="btn p" type="submit">Enregistrer</button>${id?`<button class="btn d" type="button" data-act="delcompany" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>`;
+}
+function sheetQuick(){
+  return sheetHead('Ajouter') + `<div class="btns" style="flex-direction:column">
+  <button class="btn p" data-act="newcontact">Nouveau contact (après un live)</button>
+  <button class="btn" data-act="newdeal">Nouveau deal</button>
+  <button class="btn" data-act="newtask">Nouvelle tâche</button></div>`;
+}
+function sheetConfirm({title, text, ok, onOk}){
+  UI._confirm = onOk;
+  return sheetHead(title) + `<p>${esc(text)}</p><div class="btns"><button class="btn d" data-act="confirmok">${esc(ok||'Confirmer')}</button><button class="btn" data-act="close">Annuler</button></div>`;
+}
+function sheetText({title, text}){
+  return sheetHead(title) + `<p class="empty">Copie ce contenu et garde-le en lieu sûr.</p><textarea class="mono" style="min-height:240px" readonly>${esc(text)}</textarea><div class="btns" style="margin-top:8px"><button class="btn p" data-act="copyta">Copier</button></div>`;
+}
+function confirmBox(title, text, ok, onOk){ openSheet('confirm',{title,text,ok,onOk}); }
+
+/* ---------- actions ---------- */
+async function setStage(d, stage){
+  const pl = pipeOf(d);
+  const s = pl.stages.find(x=>x.id===stage); if(!s) return;
+  const patch = {...d, pipelineId:pl.id, stage};
+  if(s.won){ patch.balancePaid = true; patch.depositPaid = true; patch.closedAt = now(); patch.nextFollowUp=''; }
+  else if(s.lost){ patch.closedAt = now(); patch.nextFollowUp=''; }
+  else { patch.nextFollowUp = addDays(s.follow??3); patch.closedAt=null; }
+  await save(patch);
+  await save({id:uid(), type:'note', contactId:d.contactId, dealId:d.id, body:`Étape → ${s.label}`});
+  toast(s.label);
+  refresh();
+}
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+async function copy(text){ try{ await navigator.clipboard.writeText(text); toast('Copié'); }catch(e){ openSheet('text',{title:'Copier',text}); } }
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act],[data-go],[data-open-deal],[data-open-contact],[data-open-task]');
+  if(!el) return;
+  if(el.dataset.act==='scrim'){ if(e.target===el) closeSheet(); return; }
+  if(el.dataset.go){ e.preventDefault(); UI.sheets=[]; renderSheet(); return go(el.dataset.go); }
+  if(el.dataset.openDeal && !el.dataset.act){ return openSheet('deal',{id:el.dataset.openDeal}); }
+  if(el.dataset.openContact && !el.dataset.act){ return openSheet('contact',{id:el.dataset.openContact}); }
+  if(el.dataset.openTask){ return openSheet('task',{id:el.dataset.openTask}); }
+  const a = el.dataset.act, id = el.dataset.id;
+  switch(a){
+    case 'close': return closeSheet();
+    case 'sync': return syncNow(true);
+    case 'syncfull': await saveMeta({lastServerTs:0}); [...DB.map.values()].forEach(r=>{ r._dirty=1; }); await Store.putMany([...DB.map.values()]); return syncNow(true);
+    case 'quickadd': return openSheet('quick');
+    case 'newcontact': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('editContact',{});
+    case 'editcontact': return openSheet('editContact',{id});
+    case 'newdeal': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('deal',{contactId:el.dataset.cid, pipelineId:el.dataset.pid});
+    case 'newtask': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('task',{contactId:el.dataset.cid});
+    case 'cfilter': UI.contactFilter=el.dataset.v; return render();
+    case 'opencompany': e.preventDefault(); return openSheet('company',{id});
+    case 'newcompany': return openSheet('editCompany',{});
+    case 'editcompany': return openSheet('editCompany',{id});
+    case 'delcompany': { const o=get(id); if(!o) return; if(!confirm(`Supprimer « ${o.name} » ? Les contacts sont conservés.`)) return;
+      for(const c of live('contact').filter(c=>c.companyId===id)) await save({...c, companyId:''});
+      await save({...o, deleted:true}); UI.sheets=[]; renderSheet(); render(); toast('Entreprise supprimée'); return; }
+    case 'tfilter': UI.taskFilter=el.dataset.v; return render();
+    case 'dmfilter': UI.dmFilter=el.dataset.v; return render();
+    case 'opendm': return openSheet('dm',{id});
+    case 'dmrefresh': if(!syncConfigured()) return toast('Configure la synchro dans Réglages'); Sync.igForce = true; toast('Lecture des DM…'); return syncNow(true);
+    case 'dmdone': { const m=get(id); if(!m) return; await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false}); toast('DM marqué comme traité'); return refresh(); }
+    case 'dmundo': { const m=get(id); if(!m) return; await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt:0, forceWaiting:true}); toast('Remis dans « À répondre »'); return refresh(); }
+    case 'dmdeal': { const m=get(id); if(!m) return; let c = dmContact(m);
+      if(!c){ c = await save({id:uid(), type:'contact', instagram: m.username?'@'+m.username:'', source:'instagram', tags:'DM Insta'}); }
+      return openSheet('deal',{contactId:c.id}); }
+    case 'closed': UI.showClosed = el.dataset.v==='1'; return render();
+    case 'orphans': e.preventDefault(); UI.contactFilter='nodeal'; return go('contacts');
+    case 'toggletask': { const k=get(id); if(k){ await save({...k, done:el.checked, doneAt: el.checked?now():null}); refresh(); } return; }
+    case 'followed': { const d=get(id); if(!d) return; await save({...d, nextFollowUp:addDays(stg(d).follow||3)}); await save({id:uid(),type:'note',contactId:d.contactId,dealId:d.id,body:'Relance faite'}); toast('Relance notée, prochaine le '+frDate(addDays(stg(d).follow||3))); return refresh(); }
+    case 'advance': { const d=get(id); if(!d) return; const pl=pipeOf(d), op=openStages(pl); const i=op.findIndex(s=>s.id===stg(d).id); const next = i>=0 && i<op.length-1 ? op[i+1].id : (wonStage(pl)||op[op.length-1]).id; return setStage(d, next); }
+    case 'lost': { const d=get(id); if(d){ const l=lostStage(pipeOf(d)); if(l) await setStage(d,l.id); } return; }
+    case 'pipesel': UI.pipeId=el.dataset.v; await saveMeta({pipeView:el.dataset.v}); return render();
+    case 'pipeedit': return openSheet('pipe',{id});
+    case 'pipenew': {
+      const pls = pipelines();
+      if(!live('pipeline').some(p=>p.id===MAIN_PIPE)) await savePipe(DEFAULT_PIPELINE);   // fige le pipeline par défaut avant d'en ajouter un
+      const sid = () => 's-'+uid().slice(0,8);
+      const np = await savePipe({id:'pl-'+uid().slice(0,8), name:'Nouveau pipeline', order:Math.max(0,...pls.map(p=>p.order||0))+1,
+        stages:[{id:sid(),label:'Premier contact',p:.1,follow:3},{id:sid(),label:'Proposition envoyée',p:.5,follow:3},{id:sid(),label:'Gagné',p:1,won:true},{id:sid(),label:'Perdu',p:0,lost:true}]});
+      UI.pipeId=np.id; await saveMeta({pipeView:np.id}); render(); return openSheet('pipe',{id:np.id}); }
+    case 'stgadd': { const pl=pipeById(id); const op=openStages(pl); await savePipe({...pl, stages:[...op, {id:'s-'+uid().slice(0,8), label:'Nouvelle étape', p:op.length?op[op.length-1].p||.5:.5, follow:3}, ...pl.stages.filter(s=>s.won||s.lost)]}); renderSheet(); const ins=[...document.querySelectorAll('#pipeform .stg input[data-k=label]')]; const last=ins[ins.length-3]; if(last){ last.focus(); last.select(); } return render(); }
+    case 'stgmove': { const pl=pipeById(id); const op=[...openStages(pl)]; const i=op.findIndex(s=>s.id===el.dataset.sid), j=i+(+el.dataset.dir); if(i<0||j<0||j>=op.length) return; [op[i],op[j]]=[op[j],op[i]]; await savePipe({...pl, stages:[...op, ...pl.stages.filter(s=>s.won||s.lost)]}); renderSheet(); return render(); }
+    case 'stgdel': { const pl=pipeById(id); const op=openStages(pl); const i=op.findIndex(s=>s.id===el.dataset.sid); if(i<0 || op.length<2) return;
+      const target = op[i>0?i-1:1]; const moved = live('deal').filter(d=>pipeOf(d).id===pl.id && stg(d).id===op[i].id);
+      const doIt = async () => { if(moved.length) await saveMany(moved.map(d=>({...d, pipelineId:pl.id, stage:target.id}))); await savePipe({...pl, stages:pl.stages.filter(s=>s.id!==op[i].id)}); renderSheet(); render(); toast('Étape supprimée'); };
+      if(!moved.length) return doIt();
+      return confirmBox(`Supprimer « ${op[i].label} » ?`, `${moved.length} deal${moved.length>1?'s seront déplacés':' sera déplacé'} vers « ${target.label} ».`, 'Supprimer', doIt); }
+    case 'pipedel': { const pl=pipeById(id); if(pl.id===MAIN_PIPE) return; const main=pipeById(MAIN_PIPE); const s0=openStages(main)[0];
+      const moved = live('deal').filter(d=>d.pipelineId===pl.id);
+      return confirmBox(`Supprimer « ${pl.name} » ?`, moved.length ? `${moved.length} deal${moved.length>1?'s seront déplacés':' sera déplacé'} dans « ${main.name} » (les deals clôturés gardent leur statut gagné/perdu).` : 'Ce pipeline est vide.', 'Supprimer', async () => {
+        if(moved.length) await saveMany(moved.map(d => { const s=stg(d); return {...d, pipelineId:main.id, stage: s.won ? wonStage(main).id : s.lost ? lostStage(main).id : s0.id}; }));
+        await remove(pl.id); UI.pipeId=main.id; await saveMeta({pipeView:main.id}); UI.sheets=[]; renderSheet(); render(); toast('Pipeline supprimé'); }); }
+    case 'copy': return copy(el.dataset.v);
+    case 'copyta': { const ta = el.closest('.sheet').querySelector('textarea'); ta.select(); return copy(ta.value); }
+    case 'delnote': e.preventDefault(); await remove(id); return refresh();
+    case 'delcontact': return confirmBox('Supprimer ce contact ?','Ses deals, tâches et notes resteront mais sans contact associé.','Supprimer', async () => { await remove(id); UI.sheets=[]; renderSheet(); render(); toast('Contact supprimé'); });
+    case 'deldeal': return confirmBox('Supprimer ce deal ?','Cette action est synchronisée sur tous tes appareils.','Supprimer', async () => { await remove(id); UI.sheets.pop(); UI.sheets.pop(); renderSheet(); render(); toast('Deal supprimé'); });
+    case 'deltask': await remove(id); closeSheet(); return;
+    case 'confirmok': { const fn = UI._confirm; UI.sheets.pop(); renderSheet(); if(fn) await fn(); return; }
+    case 'contract': return requestContract(id);
+    case 'export': return exportData();
+    case 'import': { const fp=$('#filepick'); fp.value=''; fp.accept='.json,.csv,application/json,text/csv'; fp.click(); return; }
+    case 'wipe': return confirmBox('Tout effacer ?','Supprime toutes les données de CET appareil (pas celles déjà synchronisées sur ta Google Sheet).','Tout effacer', async () => { await Store.clear(); DB.map.clear(); DB.meta={}; render(); toast('Données effacées'); });
+  }
+});
+document.addEventListener('input', e => {
+  if(e.target.id==='cq'){ UI.contactQuery = e.target.value; UI._focusSearch = true; render(); }
+});
+document.addEventListener('change', async e => {
+  if(e.target.closest('#dealform') && e.target.name==='stage'){
+    const f = e.target.closest('form'); const pl = pipeById(f.pipelineId.value);
+    if(!f.dataset.id) { const st=pl.stages.find(s=>s.id===e.target.value); if(st && !st.won && !st.lost) f.nextFollowUp.value = addDays(st.follow??3); return; }
+    const d = get(f.dataset.id); if(d && stg(d).id!==e.target.value) await setStage(d, e.target.value);
+  }
+  if(e.target.closest('#dealform') && e.target.name==='pipelineId'){
+    const f = e.target.closest('form'); const pl = pipeById(e.target.value); const s0 = openStages(pl)[0] || pl.stages[0];
+    if(!f.dataset.id){ f.stage.innerHTML = stageOptions(pl, s0.id); f.nextFollowUp.value = addDays(s0.follow??3); return; }
+    const d = get(f.dataset.id); if(!d || pipeOf(d).id===pl.id) return;
+    const cs = stg(d); const target = cs.won ? wonStage(pl) : cs.lost ? lostStage(pl) : s0;
+    await save({...d, pipelineId:pl.id, stage:target.id, nextFollowUp: (cs.won||cs.lost) ? d.nextFollowUp : addDays(target.follow??3)});
+    await save({id:uid(), type:'note', contactId:d.contactId, dealId:d.id, body:`Déplacé dans le pipeline « ${pl.name} » → ${target.label}`});
+    toast('Deal déplacé dans « '+pl.name+' »'); renderSheet(); render();
+  }
+  if(e.target.closest('#pipeform')){
+    const f = e.target.closest('form'); const pl = pipelines().find(p=>p.id===f.dataset.id); if(!pl) return;
+    const stages = pl.stages.map(s => { const el = f.querySelector(`[data-sid="${s.id}"]`); if(!el) return s; const g = k => el.querySelector(`[data-k="${k}"]`);
+      const out = {...s, label: g('label').value.trim() || s.label};
+      if(g('follow')) out.follow = Math.max(0, Math.round(+g('follow').value||0));
+      if(g('p')) out.p = Math.min(100, Math.max(0, +g('p').value||0))/100;
+      return out; });
+    await savePipe({...pl, name: f.querySelector('[data-k=name]').value.trim() || pl.name, stages});
+    render();   // la fiche reste ouverte telle quelle pour ne pas perdre la saisie en cours
+  }
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, fd = Object.fromEntries(new FormData(f).entries());
+  if(f.id==='contactform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'contact'};
+    const rec = await save({...base, artist:fd.artist.trim(), name:fd.name.trim(), phone:fd.phone.trim(), instagram:fd.instagram.trim(), email:fd.email.trim(), tiktok:(fd.tiktok||'').trim(), youtube:(fd.youtube||'').trim(), city:(fd.city||'').trim(), style:(fd.style||'').trim(), companyId:fd.companyId||'', tags:fd.tags.trim(), source:fd.source});
+    if(!f.dataset.id && fd.withDeal){ const st=settings(); const pl=pipeById(MAIN_PIPE); const s0=openStages(pl)[0]||pl.stages[0]; await save({id:uid(), type:'deal', contactId:rec.id, title:'Prod', pipelineId:pl.id, stage:s0.id, amount:st.price, deposit:st.deposit, nextFollowUp:addDays(s0.follow??3)}); }
+    UI.sheets.pop(); if(!f.dataset.id) UI.sheets.push({kind:'contact', id:rec.id, refresh:true});
+    renderSheet(); render(); toast('Contact enregistré');
+  }
+  if(f.id==='dealform'){
+    if(!fd.contactId){ return toast('Choisis un contact'); }
+    const old = f.dataset.id ? get(f.dataset.id) : null;
+    const base = old || {id:uid(), type:'deal', source:'manuel'};
+    let rec = {...base, contactId:fd.contactId, title:fd.title.trim()||'Prod', amount:+fd.amount||0, deposit:+fd.deposit||0, depositPaid:!!fd.depositPaid, balancePaid:!!fd.balancePaid, nextFollowUp:fd.nextFollowUp, description:fd.description, pipelineId: old ? (old.pipelineId||MAIN_PIPE) : fd.pipelineId, stage: old ? old.stage : fd.stage};
+    if(rec.balancePaid && !stg(rec).won){ const w=wonStage(pipeOf(rec)); if(w) rec.stage=w.id; rec.depositPaid=true; rec.closedAt=now(); rec.nextFollowUp=''; }
+    rec = await save(rec);
+    UI.sheets.pop(); if(!old) UI.sheets.push({kind:'deal', id:rec.id, refresh:true});
+    renderSheet(); render(); toast('Deal enregistré');
+  }
+  if(f.id==='companyform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'company'};
+    const rec = await save({...base, name:fd.name.trim(), kind:fd.kind.trim(), city:fd.city.trim(), description:fd.description.trim(), website:fd.website.trim(), instagram:fd.instagram.trim(), phone:fd.phone.trim()});
+    UI.sheets.pop(); if(!f.dataset.id) UI.sheets.push({kind:'company', id:rec.id, refresh:true});
+    renderSheet(); render(); toast('Entreprise enregistrée'); return;
+  }
+  if(f.id==='taskform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'task', done:false};
+    await save({...base, title:fd.title.trim(), due:fd.due, body:(fd.body||'').trim(), contactId:fd.contactId||null});
+    closeSheet(); toast('Tâche enregistrée');
+  }
+  if(f.id==='noteform'){
+    if(!fd.body.trim()) return;
+    await save({id:uid(), type:'note', contactId:f.dataset.cid, dealId:f.dataset.did||null, body:fd.body.trim()});
+    renderSheet();
+  }
+  if(f.id==='syncform'){
+    await saveMeta({sync:{url:fd.url.trim(), key:fd.key.trim()}});
+    if(!syncConfigured()){ render(); return toast('Synchro désactivée'); }
+    try{ const r = await api({action:'ping'}); toast('Connecté ✓ '+(r.sheet||'')); await syncNow(); }catch(err){ toast('Échec : '+err.message); }
+    render();
+  }
+  if(f.id==='prefsform'){
+    await saveMeta({settings:{...settings(), price:+fd.price||0, deposit:+fd.deposit||0}}); toast('Enregistré');
+  }
+});
+
+async function requestContract(dealId){
+  const d = get(dealId); if(!d) return;
+  const c = get(d.contactId);
+  if(!c) return toast('Associe d’abord un contact au deal');
+  const missing = [!c.name&&'nom complet', !c.email&&'email'].filter(Boolean);
+  const go2 = async () => {
+    const st = settings();
+    const payload = {
+      ref: d.id.slice(0,8), date: new Date().toLocaleDateString('fr-FR'),
+      artiste: c.artist||'', nom_complet: c.name||'', email: c.email||'', telephone: c.phone||'', instagram: c.instagram||'',
+      prod: d.title||'Prod', prix: +d.amount||0, acompte: +d.deposit||0, solde: Math.max(0,(+d.amount||0)-(+d.deposit||0)), producteur: st.ownerName
+    };
+    await save({id:uid(), type:'contract', dealId:d.id, contactId:c.id, status:'pending', payload});
+    if(d.stage!=='contrat' && isOpen(d)) await setStage(get(d.id), 'contrat'); else refresh();
+    toast(syncConfigured() ? (navigator.onLine ? 'Contrat demandé, envoi à Portant…' : 'Contrat en attente : envoi à la reconnexion') : 'Contrat en attente : configure la synchro');
+    syncNow();
+  };
+  if(missing.length) return confirmBox('Infos manquantes', `Il manque : ${missing.join(', ')}. Le contrat sera généré avec des champs vides. Continuer ?`, 'Continuer', go2);
+  go2();
+}
+
+function exportData(){
+  const data = {app:'klxt-crm', version:APP_VERSION, exportedAt:new Date().toISOString(), records:[...DB.map.values()].map(({_dirty,...r})=>r)};
+  const text = JSON.stringify(data);
+  try{
+    const blob = new Blob([text],{type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `klxt-crm-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>openSheet('text',{title:'Sauvegarde', text}), 400);
+  }catch(e){ openSheet('text',{title:'Sauvegarde', text}); }
+}
+function parseCSV(text){
+  const rows=[]; let row=[], cell='', q=false;
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=ch; }
+    else if(ch==='"') q=true; else if(ch===','||ch===';'){ row.push(cell); cell=''; } else if(ch==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; } else if(ch!=='\r') cell+=ch; }
+  if(cell||row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+$('#filepick').addEventListener('change', async e => {
+  const file = e.target.files[0]; if(!file) return;
+  const text = await file.text();
+  try{
+    let recs = [];
+    if(/^\s*[{[]/.test(text)){
+      const j = JSON.parse(text); recs = Array.isArray(j) ? j : (j.records||[]);
+      recs = recs.filter(r => r && r.id && r.type);
+      const fresh = recs.filter(r => { const cur=DB.map.get(r.id); return !cur || (r.updatedAt||0) > (cur.updatedAt||0); });
+      await saveMany(fresh);
+      toast(`${fresh.length} élément(s) importé(s)`);
+    } else {
+      const rows = parseCSV(text); const h = rows.shift().map(x=>x.trim().toLowerCase());
+      const col = (...names) => h.findIndex(x => names.includes(x));
+      const iF=col('first name','prénom','firstname'), iL=col('last name','nom','lastname'), iE=col('email','e-mail'), iP=col('phone number','téléphone','phone','numéro de téléphone','mobile phone number');
+      const existing = new Set(live('contact').flatMap(c=>[c.email,c.phone].filter(Boolean).map(s=>s.toLowerCase())));
+      rows.forEach(r => { const first=(r[iF]||'').trim(), last=(r[iL]||'').trim(); let email=(r[iE]||'').trim(); const phone=(r[iP]||'').trim(); if(/^unkn?own\d*@/i.test(email)) email='';
+        if(!first && !last && !email && !phone) return; if((email && existing.has(email.toLowerCase())) || (phone && existing.has(phone.toLowerCase()))) return;
+        recs.push({id:uid(), type:'contact', name:[first,last].filter(Boolean).join(' '), email, phone, source:'hubspot'}); });
+      await saveMany(recs); toast(`${recs.length} contact(s) importé(s)`);
+    }
+    render();
+  }catch(err){ toast('Import impossible : '+err.message); }
+});
+
+/* ---------- boot ---------- */
+(async function boot(){
+  await Store.init();
+  const all = await Store.all();
+  all.forEach(r => DB.map.set(r.id, r));
+  DB.meta = await Store.getMeta();
+  const h = location.hash.replace('#','');
+  if(VIEWS.some(v=>v[0]===h)) UI.view = h;
+  render();
+  if(window.KLXT_SEED && !all.length){ await saveMany(window.KLXT_SEED); render(); }
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
+  window.addEventListener('online', () => { paintSync(); syncNow(); });
+  window.addEventListener('offline', paintSync);
+  window.addEventListener('hashchange', () => { const v=location.hash.replace('#',''); if(VIEWS.some(x=>x[0]===v) && v!==UI.view){ UI.view=v; render(); } });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') syncNow(); });
+  setInterval(() => { if(document.visibilityState==='visible') syncNow(); }, 5*60*1000);
+  syncNow();
+})();
+</script>
+</body>
+</html>
