@@ -61,12 +61,13 @@ nav button.on{color:var(--accent)}
 input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=datetime-local],input[type=url],input[type=password],input[type=search],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{min-height:80px;resize:vertical}
-label.f{display:block;margin-bottom:10px}
-label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+label.f,div.f{display:block;margin-bottom:10px}
+label.f>span,div.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .chk{display:flex;align-items:center;gap:8px;padding:6px 0}
 .chk input{width:20px;height:20px;accent-color:var(--accent)}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.chips.kinds{flex-wrap:wrap;overflow:visible}.chips.kinds .chip{cursor:pointer}
 .chip{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .search{margin-bottom:10px}
@@ -176,7 +177,7 @@ label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.13.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -298,6 +299,7 @@ function mergeChanges(keep0, others){
     Object.keys(o).forEach(k => { if(['id','type','createdAt','updatedAt','deleted','_dirty','tags','mergedInto'].includes(k)) return; if((keep[k]===undefined||keep[k]===''||keep[k]===null) && o[k]!==undefined && o[k]!=='') keep[k] = o[k]; });
     const tags = [keep.tags, o.tags].join(',').split(',').map(t=>t.trim()).filter(Boolean);
     keep.tags = [...new Set(tags)].join(', ');
+    keep.kinds = [...new Set([...kindsOf(keep), ...kindsOf(o)])];
     keep.createdAt = Math.min(keep.createdAt||Infinity, o.createdAt||Infinity);
     moved.set(o.id, keep.id);
     changes.push({...o, deleted:true, mergedInto:keep.id});
@@ -335,7 +337,9 @@ function similarContacts(c){
 }
 
 function contactName(c){ if(!c) return 'Contact supprimé'; return c.artist || c.name || (c.instagram ? '@'+igHandle(c.instagram) : '') || c.email || c.phone || 'Sans nom'; }
-function contactSub(c){ const parts=[]; if(c.artist && c.name) parts.push(c.name); const co=c.companyId&&get(c.companyId); if(co&&!co.deleted) parts.push(co.name); if(c.phone) parts.push(c.phone); else if(c.instagram) parts.push('@'+String(c.instagram).replace(/^@/,'')); else if(c.email) parts.push(c.email); return parts.join(' · '); }
+const CONTACT_KINDS = ['Rappeur(euse)','Chanteur(euse)','Producteur(trice)','Beatmaker(euse)','Compositeur(trice)','Instrumentiste','Danseur','Manager','Programmateur','CEO/co-founder','Web designer','Graphiste','Caméraman','Photographe'];
+const kindsOf = c => Array.isArray(c.kinds) ? c.kinds : [];
+function contactSub(c){ const parts=[]; if(kindsOf(c).length) parts.push(kindsOf(c).join(', ')); if(c.artist && c.name) parts.push(c.name); const co=c.companyId&&get(c.companyId); if(co&&!co.deleted) parts.push(co.name); if(c.phone) parts.push(c.phone); else if(c.instagram) parts.push('@'+String(c.instagram).replace(/^@/,'')); else if(c.email) parts.push(c.email); return parts.join(' · '); }
 const dealsOf = cid => live('deal').filter(d => d.contactId===cid).sort((a,b)=>b.createdAt-a.createdAt);
 const pipelines = () => { const l = live('pipeline').filter(p=>Array.isArray(p.stages)&&p.stages.length).sort((a,b)=>(a.order||0)-(b.order||0)||(a.createdAt||0)-(b.createdAt||0)); return l.some(p=>p.id===MAIN_PIPE) ? l : [DEFAULT_PIPELINE, ...l]; };
 const pipeById = id => { const l = pipelines(); return l.find(p=>p.id===id) || l.find(p=>p.id===MAIN_PIPE) || l[0]; };
@@ -431,7 +435,7 @@ const ICONS = {
   settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
 };
 const VIEWS = [['today',"Aujourd'hui"],['dm','DM'],['posts','Publier'],['pipeline','Pipeline'],['contacts','Contacts'],['tasks','Tâches'],['settings','Réglages']];
-const UI = { view:'today', dmFilter:'wait', contactFilter:'all', contactQuery:'', taskFilter:'open', sheets:[] };
+const UI = { view:'today', dmFilter:'wait', contactFilter:'all', contactKind:'', contactQuery:'', taskFilter:'open', sheets:[] };
 function go(v){ UI.view=v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); window.scrollTo(0,0); }
 function renderNav(){
   const nWait = live('dm').filter(dmWaiting).length;
@@ -544,12 +548,15 @@ function viewContacts(){
   const withDeal = new Set(deals.map(d=>d.contactId));
   const clients = new Set(deals.filter(d=>stg(d).won).map(d=>d.contactId));
   const openSet = new Set(deals.filter(isOpen).map(d=>d.contactId));
-  let list = live('contact');
+  const hasMail = c => /\S+@\S+\.\S+/.test(c.email||'');
+  // Contacts = uniquement les fiches avec un e-mail (les personnes des DM restent dans l'onglet DM)
+  let list = live('contact').filter(hasMail);
   if(UI.contactFilter==='nodeal') list = list.filter(c=>!withDeal.has(c.id));
   if(UI.contactFilter==='open') list = list.filter(c=>openSet.has(c.id));
   if(UI.contactFilter==='clients') list = list.filter(c=>clients.has(c.id));
   if(UI.contactFilter==='lives') list = list.filter(c=>/\bSLJ\b/i.test(c.tags||'') || c.source==='live');
-  if(q) list = list.filter(c => [c.name,c.artist,c.email,c.phone,c.instagram,c.tiktok,c.youtube,c.tags,c.city,c.style].join(' ').toLowerCase().includes(q));
+  if(UI.contactKind) list = list.filter(c=>kindsOf(c).includes(UI.contactKind));
+  if(q) list = list.filter(c => [c.name,c.artist,c.email,c.phone,c.instagram,c.tiktok,c.youtube,c.tags,kindsOf(c).join(' '),c.city,c.style].join(' ').toLowerCase().includes(q));
   if(UI.contactFilter==='companies'){
     let cos = live('company'); if(q) cos = cos.filter(o => [o.name,o.city,o.description,o.website,o.instagram].join(' ').toLowerCase().includes(q));
     cos.sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}));
@@ -568,6 +575,7 @@ function viewContacts(){
   return topbar('Contacts') + `
   <input type="search" class="search" id="cq" placeholder="Rechercher (nom, tél., Insta…)" value="${esc(UI.contactQuery)}">
   <div class="chips">${f('all','Tous')}${f('lives','Lives SLJ')}${f('open','Deal en cours')}${f('nodeal','Sans deal')}${f('clients','Clients')}${f('companies','🏢 Entreprises')}</div>
+  <select id="ckind" style="margin:0 0 10px;max-width:260px"><option value="">Tous les types de contact</option>${CONTACT_KINDS.map(k=>`<option ${UI.contactKind===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
   <div class="card"><h2>${list.length} contact${list.length>1?'s':''}</h2>
   ${list.map(c => `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(contactSub(c))}</div></div>${clients.has(c.id)?'<span class="pill ok">Client</span>':(openSet.has(c.id)?'<span class="pill today">En cours</span>':'')}</div>`).join('') || '<div class="empty">Aucun contact.</div>'}
   </div>
@@ -804,9 +812,10 @@ function sheetContact({id}){
   </div>
   <div class="cgrid"><div>
   ${(() => { const co = c.companyId && get(c.companyId); const bits = [c.city?'📍 '+esc(c.city):'', c.style?'🎧 '+esc(c.style):'', co&&!co.deleted?`🏢 <a href="#" data-act="opencompany" data-id="${co.id}">${esc(co.name)}</a>`:''].filter(Boolean); return bits.length?`<div class="s" style="margin:8px 0">${bits.join(' · ')}</div>`:''; })()}
-  ${c.tags?`<div class="sec">Tags</div><div>${esc(c.tags)}</div>`:''}
+  ${kindsOf(c).length?`<div class="sec">Type de contact</div><div class="cstat">${kindsOf(c).map(k=>`<span class="pill">${esc(k)}</span>`).join('')}</div>`:''}
   ${(() => { const m = dmOfContact(id); if(!m) return ''; const last = (m.messages||[]).slice(-3); return `<div class="sec">DM Instagram ${dmWaiting(m)?'· <b style="color:var(--accent2)">à répondre</b>':''}</div><div class="thread">${last.map(x=>`<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('')}</div><div class="btns"><button class="btn s" data-act="opendm" data-id="${m.id}">Voir la conversation</button><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a></div>`; })()}
   ${lives?`<div class="sec">Lives</div><div>${lives} participation${lives>1?'s':''} aux Street Live Jam</div>`:''}
+  ${sljBlock(c, lives)}
   <div class="sec">Deals</div>
   ${deals.map(d => `<div class="row" data-open-deal="${d.id}"><div class="main"><div class="t">${esc(d.title||'Prod')}</div><div class="s">${esc(stageLabel(d))} · ${euro(d.amount)}</div></div>${d.nextFollowUp&&isOpen(d)?`<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`:''}</div>`).join('') || '<div class="empty">Aucun deal.</div>'}
   <button class="btn s" data-act="newdeal" data-cid="${id}" style="margin-top:6px">+ Nouveau deal</button>
@@ -822,9 +831,26 @@ function sheetContact({id}){
   <form id="noteform" data-cid="${id}"><textarea name="body" placeholder="Ajouter une note…" style="min-height:60px"></textarea><button class="btn s" type="submit" style="margin:6px 0 10px">Ajouter la note</button></form>
   ${notes.map(n => `<div class="note"><small>${esc(frDateTime(n.createdAt))}${n.dealId?' · '+esc(get(n.dealId)?.title||''):''} <a href="#" data-act="delnote" data-id="${n.id}" style="float:right;color:var(--muted)">supprimer</a></small>${esc(n.body)}</div>`).join('')}
   <div class="sec">Fiche</div>
-  <div class="empty">Créé le ${esc(frDate(c.createdAt))}${c.source?' · source : '+esc(c.source):''}</div>
+  <div class="empty">Créé le ${esc(frDate(c.createdAt))}${c.source?' · source : '+esc(c.source):''}${c.tags?' · étiquettes : '+esc(c.tags):''}</div>
   <button class="btn s" data-act="mergepick" data-id="${id}" style="margin-top:8px">🔗 Fusionner avec une autre fiche…</button>
+  ${!isPhotog(c) && !(c.photoContract||{}).status ? `<button class="btn s" data-act="ctsend" data-kind="photo" data-id="${id}" style="margin-top:8px">📸 Envoyer le contrat photo (photographe)</button>` : ''}
   </div></div>`;
+}
+// Contrat SLJ (droit à l'image et à la voix) : statut rempli par le script à partir du dossier Portant
+const SLJ_ST = {signed:['✅','Signé','var(--good, #3ecf8e)'], pending:['⏳','Envoyé, en attente de signature','var(--accent2)'], queued:['📨','Transmis à Portant, envoi en cours','var(--muted)'], request:['📨','Demande envoyée, synchro en cours…','var(--muted)'], noemail:['⚠️','Pas d’e-mail : ajoute-le pour que le contrat parte','var(--accent2)']};
+const CT_DEF = {slj:{field:'sljContract', title:'Contrat SLJ', what:'de droit à l’image et à la voix'}, photo:{field:'photoContract', title:'Contrat photo', what:'d’autorisation d’utilisation de photographies'}};
+const isPhotog = c => kindsOf(c).some(k=>/photo|caméra/i.test(k)) || /photo/i.test(c.tags||'');
+function ctBlock(c, kind){
+  const D = CT_DEF[kind], k = c[D.field] || {};
+  const st = SLJ_ST[k.status] || (k.status ? ['📄', k.status, 'var(--muted)'] : null);
+  const canSend = !k.status || !['signed','pending','queued','request','noemail'].includes(k.status);
+  return `<div class="sec">${D.title}</div>
+  ${st ? `<div class="s" style="color:${st[2]}">${st[0]} ${esc(st[1])}${k.date?' · '+esc(frDate(k.date)):''}</div>` : '<div class="empty">Pas encore de contrat.</div>'}
+  <div class="btns" style="margin-top:6px">${k.url?`<a class="btn s" href="${esc(safeUrl(k.url))}" target="_blank" rel="noopener">Voir le contrat</a>`:''}${canSend?`<button class="btn s" data-act="ctsend" data-kind="${kind}" data-id="${c.id}">📨 Envoyer le contrat</button>`:''}</div>`;
+}
+function sljBlock(c, lives){
+  const isSlj = lives || /(^|,)\s*slj\s*(,|$)/i.test(c.tags||'') || (c.sljContract||{}).status;
+  return (isSlj ? ctBlock(c,'slj') : '') + ((isPhotog(c) || (c.photoContract||{}).status) ? ctBlock(c,'photo') : '');
 }
 const CONTENT_KINDS = [{id:'live',ic:'🎤',label:'Live SLJ'},{id:'clip',ic:'🎬',label:'Clip'},{id:'reel',ic:'📱',label:'Reel / TikTok'},{id:'prod',ic:'🎹',label:'Prod / beat'},{id:'photo',ic:'📸',label:'Photo / post'},{id:'other',ic:'✨',label:'Autre'}];
 const CONTENT_STATUS = [{id:'idea',ic:'💡',label:'Idée'},{id:'wip',ic:'🛠',label:'En cours'},{id:'done',ic:'✅',label:'Publié'}];
@@ -903,10 +929,11 @@ function sheetEditContact({id, prefill}){
     <label class="f"><span>Email</span><input type="email" name="email" value="${esc(c.email)}"></label>
     <div class="grid2"><label class="f"><span>TikTok</span><input type="text" name="tiktok" value="${esc(c.tiktok)}"></label>
     <label class="f"><span>YouTube</span><input type="text" name="youtube" value="${esc(c.youtube)}"></label></div>
+    <label class="f"><span>Site web</span><input type="text" name="website" value="${esc(c.website)}" inputmode="url"></label>
     <div class="grid2"><label class="f"><span>Ville</span><input type="text" name="city" value="${esc(c.city)}"></label>
     <label class="f"><span>Style</span><input type="text" name="style" value="${esc(c.style)}"></label></div>
     <label class="f"><span>Entreprise</span><select name="companyId"><option value="">—</option>${live('company').sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')).map(o=>`<option value="${o.id}" ${o.id===c.companyId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
-    <label class="f"><span>Tags (live, SLJ, rap…)</span><input type="text" name="tags" value="${esc(c.tags)}"></label>
+    <div class="f"><span>Type de contact</span><div class="chips kinds">${CONTACT_KINDS.map(k=>`<label class="chip ${kindsOf(c).includes(k)?'on':''}"><input type="checkbox" name="kind" value="${esc(k)}" ${kindsOf(c).includes(k)?'checked':''} hidden>${esc(k)}</label>`).join('')}</div></div>
     <label class="f"><span>Source</span><select name="source">${['','live','site','instagram','bouche-à-oreille','hubspot','autre'].map(s=>`<option ${c.source===s?'selected':''} value="${s}">${s||'—'}</option>`).join('')}</select></label>
     ${!id?`<label class="chk"><input type="checkbox" name="withDeal" checked> Créer aussi un deal « ${esc((openStages(pipeById(MAIN_PIPE))[0]||{}).label||'')} »</label>`:''}
     <div class="btns" style="margin-top:10px"><button class="btn p" type="submit">Enregistrer</button>${id?`<button class="btn d" type="button" data-act="delcontact" data-id="${id}">Supprimer</button>`:''}</div>
@@ -1132,6 +1159,9 @@ document.addEventListener('click', async e => {
     case 'postcancel': { const p = get(id); if(!p) return; await save({...p, status:'draft'}); const top = postComposer(); if(top) top.d = {...get(id), when:'later'}; renderSheet(); render(); toast('Programmation annulée : le post repasse en brouillon'); return; }
     case 'delpost': return confirmBox('Supprimer ce post ?', 'Il disparaît du CRM (la vidéo reste dans ton dossier Drive' + (get(id)?.status==='published'?', et le post reste sur Instagram':'') + ').', 'Supprimer', async () => { await remove(id); const t = postComposer(); if(t) UI.sheets.splice(UI.sheets.indexOf(t),1); renderSheet(); render(); toast('Post supprimé'); });
     case 'opencontent': if(e.target.closest('a.clink')) return; return openSheet('content',{id});
+    case 'ctsend': { const c = get(id), D = CT_DEF[el.dataset.kind]; if(!c || !D) return;
+      if(!/\S+@\S+\.\S+/.test(c.email||'')) return toast('Ajoute d’abord son e-mail (bouton Modifier)');
+      return confirmBox(`Envoyer le ${D.title.toLowerCase()} ?`, `Portant enverra le contrat ${D.what} à ${c.email}.`, 'Envoyer', async () => { const cur = get(id); const kinds = el.dataset.kind==='photo' && !isPhotog(cur) ? [...kindsOf(cur),'Photographe'] : kindsOf(cur); await save({...cur, kinds, [D.field]:{status:'request', at:Date.now()}}); renderSheet(); render(); syncNow(); toast('Contrat demandé'); }); }
     case 'delcontent': return confirmBox('Supprimer ce contenu ?','Il disparaîtra de la fiche sur tous tes appareils.','Supprimer', async () => { await remove(id); UI.sheets.pop(); renderSheet(); render(); toast('Contenu supprimé'); });
     case 'confirmok': { const fn = UI._confirm; UI.sheets.pop(); renderSheet(); if(fn) await fn(); return; }
     case 'contract': return requestContract(id);
@@ -1147,6 +1177,8 @@ document.addEventListener('input', e => {
   if(e.target.id==='mq'){ const top = UI.sheets.at(-1); if(top){ top.q = e.target.value; const pos = e.target.selectionStart; renderSheet(); const i=$('#mq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } }
 });
 document.addEventListener('change', async e => {
+  if(e.target.name==='kind' && e.target.closest('.kinds')){ e.target.closest('label').classList.toggle('on', e.target.checked); return; }
+  if(e.target.id==='ckind'){ UI.contactKind = e.target.value; render(); return; }
   if(e.target.closest('#postform')){
     if(e.target.name==='locationId' && e.target.value==='__new'){ readPostForm(); e.target.value = postComposer()?.d.locationId||''; return openSheet('place',{}); }
     readPostForm(); if(['when','contactId'].includes(e.target.name)) renderSheet(); return;
@@ -1181,7 +1213,7 @@ document.addEventListener('submit', async e => {
   const f = e.target, fd = Object.fromEntries(new FormData(f).entries());
   if(f.id==='contactform'){
     const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'contact'};
-    const rec = await save({...base, artist:fd.artist.trim(), name:fd.name.trim(), phone:fd.phone.trim(), instagram:fd.instagram.trim(), email:fd.email.trim(), tiktok:(fd.tiktok||'').trim(), youtube:(fd.youtube||'').trim(), city:(fd.city||'').trim(), style:(fd.style||'').trim(), companyId:fd.companyId||'', tags:fd.tags.trim(), source:fd.source});
+    const rec = await save({...base, artist:fd.artist.trim(), name:fd.name.trim(), phone:fd.phone.trim(), instagram:fd.instagram.trim(), email:fd.email.trim(), tiktok:(fd.tiktok||'').trim(), youtube:(fd.youtube||'').trim(), city:(fd.city||'').trim(), website:(fd.website||'').trim(), style:(fd.style||'').trim(), companyId:fd.companyId||'', kinds:[...f.querySelectorAll('input[name=kind]:checked')].map(x=>x.value), source:fd.source});
     if(!f.dataset.id && fd.withDeal){ const st=settings(); const pl=pipeById(MAIN_PIPE); const s0=openStages(pl)[0]||pl.stages[0]; await save({id:uid(), type:'deal', contactId:rec.id, title:'Prod', pipelineId:pl.id, stage:s0.id, amount:st.price, deposit:st.deposit, nextFollowUp:addDays(s0.follow??3)}); }
     UI.sheets.pop(); if(!f.dataset.id) UI.sheets.push({kind:'contact', id:rec.id, refresh:true});
     renderSheet(); render(); toast('Contact enregistré');
