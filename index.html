@@ -178,7 +178,7 @@ label.f>span,div.f>span{display:block;font-size:12px;color:var(--muted);margin-b
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.15.1';
+const APP_VERSION = '1.17.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -788,7 +788,7 @@ function renderSheet(){
   const top = UI.sheets[UI.sheets.length-1];
   const host = $('#sheets');
   if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
-  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
+  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctSend:sheetCtSend, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
   const body = fn(top);
   if(body==null){ UI.sheets.pop(); return renderSheet(); }
   host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet${top.kind==='contact'?' wide':''}" role="dialog"><div class="grab"></div>${body}</div></div>`;
@@ -863,25 +863,57 @@ const ctList = c => ctypes(true).map(t=>({t, k:ctOf(c,t.id)})).filter(x=>x.k && 
 const ctCanSend = (c, id) => { const k = ctOf(c,id); return !k || !['signed','pending','request','noemail'].includes(k.status); };
 const ctStatusHtml = k => { const st = CT_ST[k.status] || ['📄', k.status, 'var(--muted)']; return `<span style="color:${st[2]}">${st[0]} ${esc(st[1])}</span>${k.date?' · '+esc(frDate(k.date)):''}${k.error?` · <span style="color:var(--accent2)">${esc(k.error)}</span>`:''}`; };
 function ctRow(c, t, k, withName){
-  return `<div class="row"${withName?` data-open-contact="${c.id}"`:''}><div class="main"><div class="t">${esc(withName?contactName(c):t.name)}</div><div class="s">${withName?esc(ctShort(t))+' · ':''}${ctStatusHtml(k)}</div></div>${k.url?`<a class="btn s" href="${esc(safeUrl(k.url))}" target="_blank" rel="noopener">Voir</a>`:''}</div>`;
+  return `<div class="row"${withName?` data-open-contact="${c.id}"`:''}><div class="main"><div class="t">${esc(withName?contactName(c):t.name)}</div><div class="s">${withName?esc(ctShort(t))+' · ':''}${ctSljText(k)?ctSljText(k)+' · ':''}${ctStatusHtml(k)}</div></div>${k.url?`<a class="btn s" href="${esc(safeUrl(k.url))}" target="_blank" rel="noopener">Voir</a>`:''}</div>`;
 }
 /** Section « Contrats » de la fiche contact : tous les contrats + envoi d'un nouveau, type au choix. */
 function contractsBlock(c){
-  const list = ctList(c), avail = ctypes().filter(t=>ctCanSend(c,t.id));
+  const list = ctList(c);
   return `<div class="sec">📄 Contrats${list.length?' · '+list.length:''}</div>
   ${list.map(x=>ctRow(c,x.t,x.k,false)).join('') || '<div class="empty">Aucun contrat pour l’instant.</div>'}
-  ${avail.length ? `<div class="btns" style="margin-top:8px;align-items:center"><select id="ctpick" style="flex:1;min-width:180px">${avail.map(t=>`<option value="${t.id}">${ctOf(c,t.id)?'↻ Renvoyer : ':''}${esc(t.name)}</option>`).join('')}</select><button class="btn s p" data-act="ctsend" data-id="${c.id}">📨 Envoyer</button></div>` : ''}`;
+  ${ctypes().length ? `<div class="btns" style="margin-top:8px"><button class="btn s p" data-act="ctnew" data-id="${c.id}">📨 Envoyer un contrat</button></div>` : ''}`;
 }
-async function sendContract(cid, kind){
+/** Dernière SLJ où le contact s'est inscrit (note « 🎤 Inscrit à Street Live Jam 26 — 25/11/2026 ») → {num, date:'aaaa-mm-jj'} */
+function lastSlj(cid){
+  const n = live('note').filter(x=>x.contactId===cid && /Street Live Jam/i.test(x.body||'')).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+  if(!n) return {num:'', date:''};
+  const num = ((n.body.match(/Street Live Jam\s*#?\s*(\d+)/i)||[])[1])||'';
+  const d = (n.body.match(/(\d{2})\/(\d{2})\/(\d{4})/)||[]);
+  return {num, date: d[0] ? `${d[3]}-${d[2]}-${d[1]}` : ''};
+}
+const frYmd = s => { const m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(s||''); };
+const ctSljText = k => k && (k.liveNum || k.liveDate) ? `SLJ ${k.liveNum?'n°'+esc(k.liveNum):''}${k.liveDate?' du '+esc(k.liveDate):''}` : '';
+const sljSlots = () => live('sljslot').map(x=>({...x, ymd:(String(x.date||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/)||[]).slice(1).reverse().join('-')})).sort((a,b)=>b.ymd.localeCompare(a.ymd));
+/** Envoyer un contrat : choix du type, puis (droit à l'image et à la voix) choix de la SLJ. */
+function sheetCtSend(top){
+  const c = get(top.cid); if(!c) return null;
+  const types = ctypes(); const kind = top.ctk && types.some(t=>t.id===top.ctk) ? top.ctk : (types[0]||{}).id;
+  const st = id => { const k = ctOf(c,id); return k && k.status ? ' — ' + ((CT_ST[k.status]||[,k.status])[1]) : ''; };
+  let slj = '';
+  if(kind==='slj'){
+    const slots = sljSlots(), last = lastSlj(c.id), cur = ctOf(c,'slj') || {};
+    const pick = top.slot || cur.slot || (slots.find(x=>x.num===String(cur.liveNum||last.num) && (!last.date || x.ymd===last.date || cur.liveNum)) || {}).id || (slots[0]||{}).id;
+    slj = slots.length
+      ? `<label class="f"><span>Street Live Jam concernée</span><select name="slot" required>${slots.map(x=>`<option value="${esc(x.id)}" ${x.id===pick?'selected':''}>${esc(x.titre || ('Street Live Jam '+x.num))} — ${esc(x.date)}</option>`).join('')}</select></label>`
+      : `<label class="f"><span>Numéro de la Street Live Jam</span><input type="text" name="num" inputmode="numeric" value="${esc(cur.liveNum||last.num)}" required placeholder="ex. 26"></label>
+         <label class="f"><span>Date de la Street Live Jam</span><input type="date" name="date" value="${esc(last.date)}" required></label>`;
+  }
+  return sheetHead('Envoyer un contrat') + `<form id="ctsendform" data-id="${c.id}">
+    <p class="empty" style="margin-top:0">Pour ${esc(contactName(c))} · ${c.email?esc(c.email):'<b>pas d’e-mail</b>'}</p>
+    <label class="f"><span>Type de contrat</span><select name="kind">${types.map(t=>`<option value="${t.id}" ${t.id===kind?'selected':''}>${esc(t.name)}${esc(st(t.id))}</option>`).join('')}</select></label>
+    ${slj}
+    <div class="btns"><button class="btn p" type="submit">📨 Envoyer</button></div></form>`;
+}
+async function sendContract(cid, kind, extra){
   const c = get(cid), t = ctypeById(kind); if(!c || !t) return;
   if(!/\S+@\S+\.\S+/.test(c.email||'')) return toast('Ajoute d’abord son e-mail (bouton Modifier)');
-  confirmBox('Envoyer ce contrat ?', `« ${t.name} » sera envoyé par Portant à ${c.email}.`, 'Envoyer', async () => {
+  if(!extra) return openSheet('ctSend',{cid, ctk:kind});
+  {
     const cur = get(cid); const contracts = {...(cur.contracts||{})};
     Object.keys(CT_LEGACY).forEach(k => { if(cur[CT_LEGACY[k]] && !contracts[k]) contracts[k] = cur[CT_LEGACY[k]]; });
-    contracts[kind] = {status:'request', at:Date.now()};
+    contracts[kind] = {status:'request', at:Date.now(), ...(extra||{})};
     const kinds = kind==='photo' && !isPhotog(cur) ? [...kindsOf(cur),'Photographe'] : kindsOf(cur);
-    await save({...cur, kinds, contracts}); renderSheet(); render(); syncNow(); toast('Contrat demandé');
-  });
+    await save({...cur, kinds, contracts}); renderSheet(); render(); syncNow(); toast('Contrat envoyé à Portant');
+  }
 }
 /** Onglet Contrats : tous les contrats, par statut, filtre par type. */
 function viewContracts(){
@@ -1225,7 +1257,8 @@ document.addEventListener('click', async e => {
     case 'postcancel': { const p = get(id); if(!p) return; await save({...p, status:'draft'}); const top = postComposer(); if(top) top.d = {...get(id), when:'later'}; renderSheet(); render(); toast('Programmation annulée : le post repasse en brouillon'); return; }
     case 'delpost': return confirmBox('Supprimer ce post ?', 'Il disparaît du CRM (la vidéo reste dans ton dossier Drive' + (get(id)?.status==='published'?', et le post reste sur Instagram':'') + ').', 'Supprimer', async () => { await remove(id); const t = postComposer(); if(t) UI.sheets.splice(UI.sheets.indexOf(t),1); renderSheet(); render(); toast('Post supprimé'); });
     case 'opencontent': if(e.target.closest('a.clink')) return; return openSheet('content',{id});
-    case 'ctsend': { const sel = $('#ctpick'); return sendContract(id, el.dataset.kind || (sel && sel.value)); }
+    case 'ctnew': return openSheet('ctSend',{cid:id});
+    case 'ctsend': return openSheet('ctSend',{cid:id, ctk:el.dataset.kind});
     case 'newcontract': return openSheet('newContract',{ctk:UI.ctKind});
     case 'newctype': return openSheet('ctype',{});
     case 'editctype': return openSheet('ctype',{id});
@@ -1247,6 +1280,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   if(e.target.name==='kind' && e.target.closest('.kinds')){ e.target.closest('label').classList.toggle('on', e.target.checked); return; }
   if(e.target.id==='ctkind'){ UI.ctKind = e.target.value; render(); return; }
+  if(e.target.name==='slot' && e.target.form && e.target.form.id==='ctsendform'){ const top = UI.sheets[UI.sheets.length-1]; if(top) top.slot = e.target.value; return; }
+  if(e.target.name==='kind' && e.target.form && e.target.form.id==='ctsendform'){ const top = UI.sheets[UI.sheets.length-1]; if(top){ top.ctk = e.target.value; top.refresh = true; renderSheet(); } return; }
   if(e.target.id==='ckind'){ UI.contactKind = e.target.value; render(); return; }
   if(e.target.closest('#postform')){
     if(e.target.name==='locationId' && e.target.value==='__new'){ readPostForm(); e.target.value = postComposer()?.d.locationId||''; return openSheet('place',{}); }
@@ -1308,6 +1343,15 @@ document.addEventListener('submit', async e => {
     const c = live('contact').find(x => mail ? (x.email||'').toLowerCase()===mail.toLowerCase() : contactName(x).toLowerCase()===who.toLowerCase());
     if(!c) return toast('Choisis un contact de la liste');
     UI.sheets.pop(); renderSheet(); return sendContract(c.id, fd.kind);
+  }
+  if(f.id==='ctsendform'){
+    const cid = f.dataset.id, kind = fd.kind; let extra = {};
+    if(kind==='slj'){
+      if(fd.slot){ const x = get(fd.slot); if(!x) return toast('Choisis la SLJ'); extra = {liveNum:x.num, liveDate:x.date, slot:x.slot}; }
+      else { const num = (fd.num||'').trim().replace(/^n°\s*/i,''); if(!num || !fd.date) return toast('Indique le numéro et la date de la SLJ'); extra = {liveNum:num, liveDate:frYmd(fd.date)}; }
+    }
+    if(!/\S+@\S+\.\S+/.test((get(cid)||{}).email||'')) return toast('Ajoute d’abord son e-mail (bouton Modifier)');
+    closeSheet(); return sendContract(cid, kind, extra);
   }
   if(f.id==='ctypeform'){
     const folderId = (fd.folder||'').split(/[\s,;]+/).filter(Boolean).map(x => (x.match(/folders\/([\w-]{10,})/)||x.match(/[?&]id=([\w-]{10,})/)||[])[1] || x).join(',');
