@@ -240,25 +240,28 @@ html{background:#0A0A0A}
 body{background:transparent}
 /* Fond : texture liquide irisée (générée pour KLXT) qui défile avec la page, vue à travers un verre cannelé */
 /* Fond : 3 couleurs par page en dégradé + relief liquide flouté qui défile avec la page */
-:root{--p1:#FFB59A;--p2:#FFE2A8;--p3:#A9C4FF}
-body[data-view=today]{--p1:#FFB59A;--p2:#FFE2A8;--p3:#A9C4FF;--c1:255,181,154}
-body[data-view=dm]{--p1:#9DB8F2;--p2:#B9E8FF;--p3:#CFC9F5;--c1:185,232,255}
-body[data-view=posts]{--p1:#FF9F9A;--p2:#FFC4A3;--p3:#FFE3AE;--c1:255,196,163}
-body[data-view=pipeline]{--p1:#9ED9BB;--p2:#B4EDE2;--p3:#A9C4FF;--c1:180,237,226}
-body[data-view=contacts]{--p1:#C9C2F5;--p2:#FFC9B0;--p3:#A9C4FF;--c1:255,201,176}
-body[data-view=contracts]{--p1:#A6DDBC;--p2:#D6EFB0;--p3:#FFE3AE;--c1:214,239,176}
-body[data-view=tasks]{--p1:#A3BDF5;--p2:#BDEBFF;--p3:#FFC8A8;--c1:189,235,255}
-body[data-view=settings]{--p1:#8F9BC9;--p2:#A9C4FF;--p3:#CFC9F5;--c1:207,201,245}
+:root{--p1:#FF8A3D;--p2:#FFC23D;--p3:#3A7BFF;--ang:125deg}
+body[data-view=today]{--p1:#4A78D8;--p2:#FFD3B6;--p3:#FF9466;--ang:180deg;--c1:255,148,102}
+body[data-view=dm]{--p1:#2F6BFF;--p2:#22C3E6;--p3:#9C8CFF;--ang:200deg;--c1:34,195,230}
+body[data-view=posts]{--p1:#F2453D;--p2:#FF8A3D;--p3:#FFC23D;--ang:35deg;--c1:255,138,61}
+body[data-view=pipeline]{--p1:#1FA86B;--p2:#1CC7B3;--p3:#3A7BFF;--ang:160deg;--c1:28,199,179}
+body[data-view=contacts]{--p1:#8E7CFF;--p2:#FF9F7A;--p3:#4C8DFF;--ang:300deg;--c1:255,159,122}
+body[data-view=contracts]{--p1:#22A060;--p2:#8FD45A;--p3:#F5B93A;--ang:75deg;--c1:143,212,90}
+body[data-view=tasks]{--p1:#3570FF;--p2:#2CC8F0;--p3:#FF8A3D;--ang:250deg;--c1:44,200,240}
+body[data-view=lives]{--p1:#FF5A4E;--p2:#FFB03D;--p3:#8E7CFF;--ang:140deg;--c1:255,176,61}
+body[data-view=settings]{--p1:#1E2A6B;--p2:#3D6BE0;--p3:#9C8CFF;--ang:180deg;--c1:156,140,255}
 body::before{content:"";position:fixed;inset:-6vh -6vw;z-index:-2;pointer-events:none;
   background:
     url(assets/liquid-mono.jpg) 0 calc(var(--sy,0px) * -0.55)/100% auto repeat-y,
-    linear-gradient(160deg,var(--p1) 0%,var(--p2) 48%,var(--p3) 100%);
-  background-blend-mode:soft-light,normal;
+    linear-gradient(var(--ang,160deg),var(--p1) 0%,var(--p2) 48%,var(--p3) 100%);
+  background-blend-mode:soft-light,normal;filter:saturate(1.15);
   transform:translate3d(0,0,0) skewY(var(--skew,0deg)) scaleY(var(--stretch,1));transform-origin:50% 50%;will-change:transform,background-position}
 body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.25'/></svg>"),
     linear-gradient(180deg,rgba(6,6,12,.22),rgba(6,6,12,.26) 50%,rgba(6,6,12,.38));}
+body[data-view=today]::after{background:linear-gradient(180deg,rgba(6,6,12,.10),rgba(6,6,12,.12) 50%,rgba(6,6,12,.22))}
+body[data-view=today] .card,body[data-view=today] .stat{background:linear-gradient(160deg,rgba(74,120,216,.22),rgba(74,120,216,.06) 60%),var(--glass)}
 /* Surfaces en verre */
 .card,.stat,.col,.sync,.mediasel,.drop,.banner{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gline);box-shadow:var(--gshadow)}
 .card,.stat,.col{position:relative;border-radius:22px}
@@ -341,7 +344,7 @@ select option{background:#161616}
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.21.1';
+const APP_VERSION = '1.23.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -573,7 +576,7 @@ async function syncNow(manual=false){
   }catch(e){
     Sync.status='bad'; Sync.msg='Échec synchro : '+e.message;
     if(manual) toast(Sync.msg);
-  }finally{ Sync.busy=false; paintSync(); }
+  }finally{ Sync.busy=false; paintSync(); if(Sync.igForce || [...DB.map.values()].some(r => r._dirty && r.type==='dmout')) scheduleSync(1500); }
 }
 function paintSync(){
   const el = $('#syncpill'); if(!el) return;
@@ -598,10 +601,11 @@ const ICONS = {
   dm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8.5 8.5 0 01-12.4 7.6L3 21l1.4-5.4A8.5 8.5 0 1121 12z"/><path d="M8 13l3-3 2.5 2L16 9.5"/></svg>',
   posts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg>',
   contracts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h3"/><path d="M15.5 17.5l1.2 1.2 2.3-2.4"/></svg>',
+  lives:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4M8 22h8"/></svg>',
   tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>',
   settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
 };
-const VIEWS = [['today',"Aujourd'hui"],['dm','DM'],['posts','Publier'],['pipeline','Pipeline'],['contacts','Contacts'],['contracts','Contrats'],['tasks','Tâches'],['settings','Réglages']];
+const VIEWS = [['today',"Aujourd'hui"],['posts','Publier'],['pipeline','Pipeline'],['contacts','Contacts'],['lives','Lives'],['contracts','Contrats'],['tasks','Tâches'],['settings','Réglages']];
 const UI = { view:'today', ctKind:'', dmFilter:'wait', contactFilter:'all', contactKind:'', contactQuery:'', taskFilter:'open', sheets:[] };
 function go(v){ UI.view=v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); window.scrollTo(0,0); }
 function renderNav(){
@@ -617,7 +621,7 @@ function render(){
   document.body.dataset.view = UI.view;
   renderNav();
   const m = $('#main');
-  const fn = {today:viewToday, dm:viewDm, posts:viewPosts, pipeline:viewPipeline, contacts:viewContacts, contracts:viewContracts, tasks:viewTasks, settings:viewSettings}[UI.view] || viewToday;
+  const fn = {today:viewToday, posts:viewPosts, pipeline:viewPipeline, contacts:viewContacts, lives:viewLives, contracts:viewContracts, tasks:viewTasks, settings:viewSettings}[UI.view] || viewToday;
   m.innerHTML = fn();
   paintSync();
   if(UI.view==='contacts'){ const s=$('#cq'); if(s && UI._focusSearch){ s.focus(); s.setSelectionRange(s.value.length,s.value.length); UI._focusSearch=false; } }
@@ -641,8 +645,6 @@ function viewToday(){
   const follow = open.filter(d => d.nextFollowUp && d.nextFollowUp<=t).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp));
   const noFollow = open.filter(d => !d.nextFollowUp);
   const tasks = live('task').filter(k=>!k.done && k.due && k.due<=t).sort((a,b)=>a.due.localeCompare(b.due));
-  const withDeal = new Set(deals.map(d=>d.contactId));
-  const orphan = live('contact').filter(c=>!withDeal.has(c.id) && !c.archived).sort((a,b)=>b.createdAt-a.createdAt);
   const dmWait = dmsSorted().filter(dmWaiting);
   const banner = !syncConfigured() ? `<div class="banner">Mode 100 % local. Branche ton script Apps Script dans <a href="#settings" data-go="settings">Réglages</a> pour recevoir les demandes du site et synchroniser téléphone ↔ ordi.</div>` : '';
   return topbar("Aujourd'hui") + banner + `
@@ -660,11 +662,9 @@ function viewToday(){
     ${follow.length ? follow.map(d => { const c=get(d.contactId); const wa=waLink(c?.phone); return dealRow(d, `<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`) + `<div class="btns" style="margin:-2px 0 8px 46px">${wa?`<a class="btn s" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn s" data-act="followed" data-id="${d.id}">Relancé ✓</button><button class="btn s" data-act="advance" data-id="${d.id}">Étape suivante →</button></div>`; }).join('') : '<div class="empty">Rien à relancer aujourd’hui </div>'}
     ${noFollow.length ? `<div class="empty" style="margin-top:6px">${noFollow.length} deal${noFollow.length>1?'s':''} ouvert${noFollow.length>1?'s':''} sans date de relance.</div>`:''}
   </div>
+  </div><div>
   <div class="card"><h2>Tâches du jour <span class="n">${tasks.length}</span></h2>
     ${tasks.length ? tasks.map(taskRow).join('') : '<div class="empty">Aucune tâche en retard.</div>'}
-  </div></div><div>
-  <div class="card"><h2>Leads sans deal <span class="n">${orphan.length}</span></h2>
-    ${orphan.length ? orphan.slice(0,12).map(c => `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(contactSub(c)||'Ajouté le '+frDate(c.createdAt))}</div></div><button class="btn s" data-act="newdeal" data-cid="${c.id}">+ Deal</button></div>`).join('') + (orphan.length>12?`<div class="empty"><a href="#contacts" data-act="orphans">Voir les ${orphan.length}</a></div>`:'') : '<div class="empty">Tous tes contacts ont un deal.</div>'}
   </div></div></div>
   <button class="fab" data-act="quickadd" aria-label="Ajouter">+</button>`;
 }
@@ -717,8 +717,8 @@ function viewContacts(){
   const clients = new Set(deals.filter(d=>stg(d).won).map(d=>d.contactId));
   const openSet = new Set(deals.filter(isOpen).map(d=>d.contactId));
   const hasMail = c => /\S+@\S+\.\S+/.test(c.email||'');
-  // Contacts = uniquement les fiches avec un e-mail (les personnes des DM restent dans l'onglet DM)
-  let list = live('contact').filter(hasMail);
+  // Contacts = les fiches avec un e-mail ; les personnes venues seulement des DM n'apparaissent que si on les cherche
+  let list = live('contact').filter(c => hasMail(c) || (q && c.instagram));
   if(UI.contactFilter==='nodeal') list = list.filter(c=>!withDeal.has(c.id));
   if(UI.contactFilter==='open') list = list.filter(c=>openSet.has(c.id));
   if(UI.contactFilter==='clients') list = list.filter(c=>clients.has(c.id));
@@ -918,7 +918,7 @@ function viewSettings(){
     <p class="empty">${esc(Sync.msg || (DB.meta.lastSyncAt ? 'Dernière synchro : '+frDateTime(DB.meta.lastSyncAt) : 'Jamais synchronisé'))}</p>
   </div>
   <div class="card"><h2>DM Instagram</h2>
-    ${(() => { const ig = DB.meta.ig||{}; if(!ig.connected) return `<p class="empty" style="margin:0">Pas encore branché. Suis l’étape 6 du guide (app Meta, token, puis <code>igConnect</code> dans le script). Tes DM arrivent ensuite dans l’onglet DM.</p>`;
+    ${(() => { const ig = DB.meta.ig||{}; if(!ig.connected) return `<p class="empty" style="margin:0">Pas encore branché. Suis l’étape 6 du guide (app Meta, token, puis <code>igConnect</code> dans le script). L’historique des DM apparaît ensuite sur chaque fiche contact.</p>`;
       return `<p class="empty" style="margin:0">Branché sur <b>@${esc(ig.username)}</b>${ig.lastOk?' · dernière lecture '+esc(frDateTime(ig.lastOk)):''}${ig.expires?' · token renouvelé automatiquement (expire le '+esc(frDate(ig.expires))+' si le script ne tourne plus)':''}</p>${ig.error?`<p class="empty" style="color:var(--bad)">${esc(ig.error)}</p>`:''}<div class="btns" style="margin-top:8px"><button class="btn s" data-act="dmrefresh">Rafraîchir les DM</button></div>`; })()}
   </div>
   <div class="card"><h2>Types de contrats</h2>
@@ -954,7 +954,7 @@ function renderSheet(){
   const top = UI.sheets[UI.sheets.length-1];
   const host = $('#sheets');
   if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
-  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctSend:sheetCtSend, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
+  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctSend:sheetCtSend, live:sheetLive, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
   const body = fn(top);
   if(body==null){ UI.sheets.pop(); return renderSheet(); }
   host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet${top.kind==='contact'?' wide':''}" role="dialog"><div class="grab"></div>${body}</div></div>`;
@@ -985,7 +985,7 @@ function sheetContact({id}){
   <div class="cgrid"><div>
   ${(() => { const co = c.companyId && get(c.companyId); const bits = [c.city?''+esc(c.city):'', c.style?''+esc(c.style):'', co&&!co.deleted?`<a href="#" data-act="opencompany" data-id="${co.id}">${esc(co.name)}</a>`:''].filter(Boolean); return bits.length?`<div class="s" style="margin:8px 0">${bits.join(' · ')}</div>`:''; })()}
   ${kindsOf(c).length?`<div class="sec">Type de contact</div><div class="cstat">${kindsOf(c).map(k=>`<span class="pill">${esc(k)}</span>`).join('')}</div>`:''}
-  ${(() => { const m = dmOfContact(id); if(!m) return ''; const last = (m.messages||[]).slice(-3); return `<div class="sec">DM Instagram ${dmWaiting(m)?'· <b style="color:var(--accent2)">à répondre</b>':''}</div><div class="thread">${last.map(x=>`<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('')}</div><div class="btns"><button class="btn s" data-act="opendm" data-id="${m.id}">Voir la conversation</button><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a></div>`; })()}
+  ${convBlock(c)}
   ${lives?`<div class="sec">Lives</div><div>${lives} participation${lives>1?'s':''} aux Street Live Jam</div>`:''}
   <div class="sec">Deals</div>
   ${deals.map(d => `<div class="row" data-open-deal="${d.id}"><div class="main"><div class="t">${esc(d.title||'Prod')}</div><div class="s">${esc(stageLabel(d))} · ${euro(d.amount)}</div></div>${d.nextFollowUp&&isOpen(d)?`<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`:''}</div>`).join('') || '<div class="empty">Aucun deal.</div>'}
@@ -1081,6 +1081,106 @@ async function sendContract(cid, kind, extra){
     await save({...cur, kinds, contracts}); renderSheet(); render(); syncNow(); toast('Contrat envoyé à Portant');
   }
 }
+/** Conversation Instagram ouverte (fenêtre DM ou onglet Instagram d'une fiche) : lecture des DM forcée, au plus une fois par minute. */
+function igLive(now_){
+  if(!syncConfigured() || !(DB.meta.ig||{}).connected || document.visibilityState!=='visible') return;
+  const top = UI.sheets[UI.sheets.length-1];
+  const open = now_ || (top && (top.kind==='dm' || (top.kind==='contact' && dmOfContact(top.id) && (UI.convTab[top.id]||'ig')==='ig')));
+  if(!open || now()-(Sync.igAt||0) < 55e3) return;
+  Sync.igAt = now(); Sync.igForce = true; syncNow();
+}
+const igHealth = () => { const ig = DB.meta.ig||{}; return ig.error ? `<div class="empty" style="color:var(--accent2)">Instagram : ${esc(ig.error)}</div>` : (ig.lastOk ? `<div class="empty">Dernière lecture des DM : ${esc(frDateTime(ig.lastOk))}</div>` : ''); };
+/* ---------- Échanges centralisés sur la fiche : Instagram (DM) et e-mail (Gmail, lu à la demande) ---------- */
+UI.mail = {}; UI.convTab = {};
+function mailLoad(c, force){
+  const em = String(c.email||'').trim().toLowerCase(); if(!/\S+@\S+\.\S+/.test(em) || !syncConfigured()) return null;
+  const cur = UI.mail[em];
+  if(cur && (cur.loading || (!force && now()-cur.at < 5*60e3))) return cur;
+  UI.mail[em] = {...(cur||{}), loading:true, at:now()};
+  if(!navigator.onLine){ UI.mail[em] = {...(cur||{}), loading:false, at:now(), error:'Hors ligne'}; return UI.mail[em]; }
+  api({action:'mail', email:em}).then(r => { UI.mail[em] = {at:now(), messages:r.messages||[]}; })
+    .catch(e => { UI.mail[em] = {...(cur||{}), at:now(), error:String(e.message||e)}; })
+    .finally(() => { const top = UI.sheets[UI.sheets.length-1]; if(top && top.kind==='contact' && top.id===c.id) renderSheet(); });
+  return UI.mail[em];
+}
+function convChannels(c){
+  const m = dmOfContact(c.id), ml = c.email ? (mailLoad(c) || {}) : null;
+  const ch = [];
+  if(m) ch.push({id:'ig', label:'Instagram', last: m.lastAt||0});
+  if(ml) ch.push({id:'mail', label:'E-mail', last: (ml.messages||[]).reduce((a,x)=>Math.max(a,x.t||0),0), loading: ml.loading});
+  return {ch, m, ml};
+}
+const bub = (x, extra='') => `<div class="bub ${x.me?'me':''}">${x.subject?`<b style="display:block;font-size:12px;margin-bottom:2px">${esc(x.subject)}</b>`:''}${esc(x.text)}<small>${esc(frDateTime(x.t))}${extra}</small></div>`;
+function convBlock(c){
+  const {ch, m, ml} = convChannels(c);
+  const best = ch.slice().sort((a,b)=>b.last-a.last)[0];
+  const tab = UI.convTab[c.id] && ch.some(x=>x.id===UI.convTab[c.id]) ? UI.convTab[c.id] : (best && best.last ? best.id : (ch[0]||{}).id);
+  const tabs = `<div class="chips" style="margin:4px 0 6px">${ch.map(x=>`<button class="chip ${x.id===tab?'on':''}" data-act="convtab" data-cid="${c.id}" data-tab="${x.id}">${esc(x.label)}${x.last?' · '+esc(ago(x.last)):''}${x.id==='ig'&&m&&dmWaiting(m)?' · à répondre':''}</button>`).join('')}</div>`;
+  let body = '';
+  if(tab==='ig' && m){
+    body = `<div class="thread">${(m.messages||[]).slice(-6).map(x=>bub(x)).join('') || '<div class="empty">Aucun message récupéré.</div>'}</div>
+      <div class="btns"><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a><button class="btn s" data-act="opendm" data-id="${m.id}">Tout l’historique</button><button class="btn s" data-act="dmrefresh">Actualiser</button></div>${igHealth()}`;
+  } else if(tab==='mail'){
+    const list = (ml && ml.messages) || [];
+    body = `<div class="thread">${list.slice(-6).map(x=>bub(x)).join('') || `<div class="empty">${ml && ml.loading ? 'Lecture de tes e-mails…' : (ml && ml.error ? 'E-mails indisponibles : '+esc(ml.error) : 'Aucun e-mail échangé avec '+esc(c.email)+'.')}</div>`}</div>
+      <div class="btns">${list.length?`<a class="btn s" href="${esc(list[list.length-1].link)}" target="_blank" rel="noopener">Ouvrir dans Gmail</a>`:''}<a class="btn s" href="mailto:${esc(c.email)}">Écrire</a><button class="btn s" data-act="mailreload" data-cid="${c.id}">Actualiser</button></div>`;
+  }
+  if(!ch.length) return '';
+  return `<div class="sec">Échanges</div>${tabs}${body}`;
+}
+/* ---------- Lives (onglet Creneaux de la Sheet Inscriptions Créneaux, lue par le site) ---------- */
+const liveYmd = d => { const m = String(d||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+const liveDay = d => { const y = liveYmd(d); if(!y) return d||''; const [a,b,c] = y.split('-').map(Number); return new Date(a,b-1,c).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); };
+const liveTitle = x => x.titre || (x.num ? 'Street Live Jam '+x.num : 'Live');
+/** Inscrits par live : notes « Inscrit à … » importées des inscriptions du site (clé live|horodatage|ID créneau|nom). */
+function liveSignups(){
+  const slots = live('sljslot'), byId = {};
+  slots.forEach(x => { byId[String(x.slot)] = x.id; });
+  const out = {};
+  live('note').forEach(n => {
+    const k = String(n.importKey||''); if(!k.startsWith('live|') || !n.contactId) return;
+    const raw = k.split('|')[2] || ''; const sid = byId[raw] || byId[(raw.match(/^\d+/)||[])[0]]; if(!sid) return;
+    const c = get(n.contactId); if(!c || c.deleted) return;
+    const role = (String(n.body||'').split(' · ')[1]||'').trim();
+    (out[sid] = out[sid] || new Map()).set(c.id, {c, role, at:n.createdAt||0});
+  });
+  Object.keys(out).forEach(k => out[k] = [...out[k].values()].sort((a,b)=>a.at-b.at));
+  return out;
+}
+function viewLives(){
+  const t = today(), su = liveSignups();
+  const all = live('sljslot').map(x=>({...x, ymd:liveYmd(x.date)}));
+  const next = all.filter(x=>!x.ymd || x.ymd>=t).sort((a,b)=>(a.ymd||'9').localeCompare(b.ymd||'9'));
+  const past = all.filter(x=>x.ymd && x.ymd<t).sort((a,b)=>b.ymd.localeCompare(a.ymd));
+  const card = x => {
+    const list = su[x.id] || [];
+    const hours = [x.debut, x.fin].filter(Boolean).join(' – ');
+    const lieu = x.lieu ? (/^https?:/i.test(x.lieu) ? `<a href="${esc(safeUrl(x.lieu))}" target="_blank" rel="noopener">Voir le lieu</a>` : esc(x.lieu)) : '';
+    return `<div class="card"><div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h2 style="margin:0">${esc(liveTitle(x))}</h2>
+      <div class="empty" style="margin:4px 0 0">${esc(liveDay(x.date))}${hours?' · '+esc(hours):''}${lieu?' · '+lieu:''}</div></div>
+      <span class="pill">${list.length} inscrit${list.length>1?'s':''}</span>${x.edit?'<span class="pill">Envoi vers le site…</span>':''}<button class="btn s" data-act="editlive" data-id="${esc(x.id)}">Modifier</button></div>
+      ${list.map(({c,role}) => { const k = ctOf(c,'slj'); return `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(role||kindsOf(c).join(', ')||'Artiste')}${k&&k.status?' · Contrat : '+esc((CT_ST[k.status]||[,k.status])[1]):''}</div></div></div>`; }).join('') || '<div class="empty" style="margin-top:8px">Personne d’inscrit pour l’instant.</div>'}</div>`;
+  };
+  return topbar('Lives') + `
+  ${next.length ? `<div class="sec">À venir · ${next.length}</div>${next.map(card).join('')}` : '<div class="card"><div class="empty">Aucun live à venir. Crée la prochaine date avec le bouton +.</div></div>'}
+  ${past.length ? `<div class="sec">Passés · ${past.length}</div>${past.map(card).join('')}` : ''}
+  <button class="fab" data-act="newlive" aria-label="Nouveau live">+</button>`;
+}
+function sheetLive({id}){
+  const all = live('sljslot');
+  const x = id ? get(id) : null; if(id && !x) return null;
+  const maxNum = Math.max(0, ...all.map(y=>parseInt(y.num,10)||0));
+  const last = all.slice().sort((a,b)=>liveYmd(b.date).localeCompare(liveYmd(a.date)))[0] || {};
+  const v = x || {num:String(maxNum+1), date:'', debut:last.debut||'19:30', fin:last.fin||'22:00', lieu:'', infos:''};
+  return sheetHead(x ? 'Modifier le live' : 'Nouveau live') + `<form id="liveform" data-id="${esc(id||'')}">
+    <p class="empty" style="margin-top:0">Enregistré dans l’onglet « Creneaux » de ta Sheet Inscriptions Créneaux : la date apparaît sur ton site.</p>
+    <label class="f"><span>Numéro de la Street Live Jam</span><input type="text" name="num" inputmode="numeric" value="${esc(v.num||'')}" required></label>
+    <label class="f"><span>Date</span><input type="date" name="date" value="${esc(liveYmd(v.date))}" required></label>
+    <div style="display:flex;gap:10px"><label class="f" style="flex:1"><span>Début</span><input type="text" name="debut" value="${esc(v.debut||'')}" placeholder="19:30"></label><label class="f" style="flex:1"><span>Fin</span><input type="text" name="fin" value="${esc(v.fin||'')}" placeholder="22:00"></label></div>
+    <label class="f"><span>Lieu (adresse ou lien Google Maps)</span><input type="text" name="lieu" value="${esc(v.lieu||'')}"></label>
+    <label class="f"><span>Texte affiché sur le site (laisse vide pour reprendre celui du dernier live)</span><textarea name="infos">${esc(x?x.infos||'':'')}</textarea></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button></div></form>`;
+}
 /** Onglet Contrats : tous les contrats, par statut, filtre par type. */
 function viewContracts(){
   const types = ctypes(true);
@@ -1173,12 +1273,9 @@ function sheetDm({id}){
   ${(() => {
     // messages envoyés depuis l'app : en attente / en erreur (une fois partis, ils apparaissent dans la conversation)
     const outs = live('dmout').filter(o => o.convId===m.convId && o.status!=='sent').sort((a,b)=>a.createdAt-b.createdAt);
-    const win = m.lastIn && (now() - m.lastIn) < 24*3600e3;
-    const left = win ? Math.max(1, Math.round((24*3600e3 - (now()-m.lastIn))/3600e3)) : 0;
-    return `<div class="thread" id="thread">${(m.messages||[]).map(x => `<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('') || '<div class="empty">Aucun message récupéré.</div>'}${outs.map(o => `<div class="bub me" style="opacity:.75">${esc(o.text)}<small>${o.status==='error' ? ''+esc(o.error||'Échec de l’envoi')+' · <a href="#" data-act="dmoutdel" data-id="'+o.id+'">retirer</a>' : 'envoi à la prochaine synchro…'}</small></div>`).join('')}</div>
-    ${win ? `<form id="dmreply" data-id="${m.id}" style="margin-top:10px"><textarea name="text" placeholder="Répondre à ${esc(dmTitle(m))}…" style="min-height:70px"></textarea><div class="btns" style="margin-top:6px"><button class="btn p" type="submit">Envoyer</button><span class="empty">Fenêtre Instagram : encore ~${left} h pour répondre d’ici.</span></div></form>`
-          : `<div class="empty" style="margin-top:10px">${m.lastIn ? 'Son dernier message date de plus de 24 h : Instagram ne permet plus de répondre depuis l’app. Utilise « Répondre sur Insta ».' : 'Instagram ne permet de répondre depuis l’app qu’après un message de la personne (dans les 24 h).'}</div>`}
-    <div class="empty">Les nouveaux messages arrivent ici à chaque synchro (2 à 10 min). Le CRM garde les 40 derniers messages de chaque conversation.</div>`;
+    return `<div class="thread" id="thread">${(m.messages||[]).map(x => `<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('') || '<div class="empty">Aucun message récupéré.</div>'}${outs.map(o => `<div class="bub me" style="opacity:.75">${esc(o.text)}<small>${o.status==='error' ? 'Échec : '+esc(o.error||'envoi impossible')+' · <a href="#" data-act="dmoutdel" data-id="'+o.id+'">retirer</a>' : 'Envoi en cours…'}</small></div>`).join('')}</div>
+    <div class="btns" style="margin-top:8px"><button class="btn s" data-act="dmrefresh">Actualiser</button></div>${igHealth()}
+    <div class="empty">Historique en lecture seule : réponds sur Instagram. Tant que cette fenêtre est ouverte, les nouveaux messages arrivent toutes les minutes. Le CRM garde les 40 derniers messages.</div>`;
   })()}`;
 }
 function sheetEditContact({id, prefill}){
@@ -1338,6 +1435,20 @@ async function setStage(d, stage){
 function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
 async function copy(text){ try{ await navigator.clipboard.writeText(text); toast('Copié'); }catch(e){ openSheet('text',{title:'Copier',text}); } }
 
+/* Sur ordi : les liens vers une discussion Instagram s'ouvrent dans une petite fenêtre (Instagram interdit l'intégration dans une autre page).
+   Sur téléphone : l'app Instagram s'ouvre directement sur la discussion. */
+function igPopup(url){
+  const w = 430, h = Math.min(820, (screen.availHeight||900) - 60);
+  const left = (screen.availLeft||0) + (screen.availWidth||1400) - w - 24, top = (screen.availTop||0) + Math.max(20, (screen.availHeight||900) - h - 40);
+  const win = window.open(url, 'klxt-insta', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+  if(!win) return false; try{ win.focus(); }catch(_){} return true;
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]'); if(!a) return;
+  if(!/^https:\/\/(ig\.me\/m\/|www\.instagram\.com\/direct\/)/.test(a.href)) return;
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches || innerWidth < 700) return;
+  if(igPopup(a.href)) e.preventDefault();
+}, true);
 document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act],[data-go],[data-open-deal],[data-open-contact],[data-open-task]');
   if(!el) return;
@@ -1368,7 +1479,7 @@ document.addEventListener('click', async e => {
       await save({...o, deleted:true}); UI.sheets=[]; renderSheet(); render(); toast('Entreprise supprimée'); return; }
     case 'tfilter': UI.taskFilter=el.dataset.v; return render();
     case 'dmfilter': UI.dmFilter=el.dataset.v; return render();
-    case 'opendm': return openSheet('dm',{id});
+    case 'opendm': igLive(true); return openSheet('dm',{id});
     case 'dmrefresh': if(!syncConfigured()) return toast('Configure la synchro dans Réglages'); Sync.igForce = true; toast('Lecture des DM…'); return syncNow(true);
     case 'dmdone': { const m=get(id); if(!m) return; await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false}); toast('DM marqué comme traité'); return refresh(); }
     case 'dmalldone': { const l = live('dm').filter(dmWaiting); return confirmBox(`Marquer ${l.length} conversation${l.length>1?'s':''} comme traitée${l.length>1?'s':''} ?`, 'Elles quittent « À répondre » et y reviennent dès que la personne t’écrit un nouveau message.', 'Tout marquer', async () => { await saveMany(l.map(m => ({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false}))); toast('✓ Conversations marquées comme traitées'); refresh(); }); }
@@ -1426,6 +1537,10 @@ document.addEventListener('click', async e => {
     case 'ctnew': return openSheet('ctSend',{cid:id});
     case 'ctsend': return openSheet('ctSend',{cid:id, ctk:el.dataset.kind});
     case 'newcontract': return openSheet('newContract',{ctk:UI.ctKind});
+    case 'newlive': return openSheet('live',{});
+    case 'convtab': UI.convTab[el.dataset.cid] = el.dataset.tab; return renderSheet();
+    case 'mailreload': { const c = get(el.dataset.cid); if(c){ mailLoad(c, true); renderSheet(); } return; }
+    case 'editlive': return openSheet('live',{id});
     case 'newctype': return openSheet('ctype',{});
     case 'editctype': return openSheet('ctype',{id});
     case 'delctype': return confirmBox('Supprimer ce type de contrat ?','Les contrats déjà envoyés restent dans Portant et sur les fiches.','Supprimer', async () => { await remove(id); UI.sheets=[]; renderSheet(); render(); toast('Type supprimé'); });
@@ -1509,6 +1624,14 @@ document.addEventListener('submit', async e => {
     const c = live('contact').find(x => mail ? (x.email||'').toLowerCase()===mail.toLowerCase() : contactName(x).toLowerCase()===who.toLowerCase());
     if(!c) return toast('Choisis un contact de la liste');
     UI.sheets.pop(); renderSheet(); return sendContract(c.id, fd.kind);
+  }
+  if(f.id==='liveform'){
+    const num = (fd.num||'').trim().replace(/^n°\s*/i,''); if(!num || !fd.date) return toast('Indique le numéro et la date');
+    const hm = s => { const m = String(s||'').trim().match(/^(\d{1,2})\s*[:hH]\s*(\d{2})?$/); return m ? m[1].padStart(2,'0')+':'+(m[2]||'00') : String(s||'').trim(); };
+    const base = f.dataset.id ? get(f.dataset.id) : {id:'sljslot-new-'+uid(), type:'sljslot', slot:''};
+    const titre = /\d+\s*$/.test(base.titre||'') || !base.titre ? 'Street Live Jam '+num : base.titre;
+    await save({...base, num, titre, date:frYmd(fd.date), debut:hm(fd.debut), fin:hm(fd.fin), lieu:(fd.lieu||'').trim(), infos:(fd.infos||'').trim() || (f.dataset.id ? base.infos||'' : ''), edit:true});
+    closeSheet(); syncNow(); toast('Live enregistré'); return;
   }
   if(f.id==='ctsendform'){
     const cid = f.dataset.id, kind = fd.kind; let extra = {};
@@ -1686,6 +1809,7 @@ $('#filepick').addEventListener('change', async e => {
   window.addEventListener('hashchange', () => { const v=location.hash.replace('#',''); if(VIEWS.some(x=>x[0]===v) && v!==UI.view){ UI.view=v; render(); } });
   document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') syncNow(); });
   setInterval(() => { if(document.visibilityState==='visible') syncNow(); }, 5*60*1000);
+  setInterval(() => igLive(false), 60*1000);
   // Posts Instagram en cours : statut rafraîchi toutes les 30 s
   setInterval(() => { if(document.visibilityState==='visible' && live('post').some(p => p.status==='processing' || (p.status==='queued' && (p.scheduledAt||0) < now()+120e3))) syncNow(); }, 30*1000);
   syncNow();
