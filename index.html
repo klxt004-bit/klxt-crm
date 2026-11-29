@@ -178,7 +178,7 @@ label.f>span,div.f>span{display:block;font-size:12px;color:var(--muted);margin-b
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.15.0';
+const APP_VERSION = '1.15.1';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -845,7 +845,7 @@ function sheetContact({id}){
 // ---------- Contrats (Portant) ----------
 const CT_ST = {signed:['✅','Signé','#3ecf8e'], pending:['⏳','Envoyé, en attente de signature','var(--accent2)'], queued:['📨','Transmis à Portant, contrat en préparation','var(--muted)'], request:['📨','Demande envoyée, synchro en cours…','var(--muted)'], noemail:['⚠️','Pas d’e-mail : ajoute-le pour que le contrat parte','var(--accent2)']};
 const CT_DEFAULTS = [
-  {id:'slj', name:'Droit à l’image et à la voix (SLJ)', short:'Image & voix (SLJ)', tab:'Contrats SLJ', folderId:'1JaEdIV8ZyvmG5FyMLEhib-ZqDXc-gURx', builtin:true, note:'Envoyé tout seul aux nouveaux inscrits des Street Live Jam.'},
+  {id:'slj', name:'Droit à l’image et à la voix (SLJ)', short:'Image & voix (SLJ)', tab:'Contrats SLJ', folderId:'15GMhc92GAU1JuRm86m-sQa98HkXvPO6u,1JaEdIV8ZyvmG5FyMLEhib-ZqDXc-gURx', builtin:true, note:'Envoyé tout seul aux nouveaux inscrits des Street Live Jam.'},
   {id:'photo', name:'Autorisation d’utilisation de photographies', short:'Photos', tab:'Contrats Photo', folderId:'1ujcfTdTwFXPN1a3d1PLneC2sTyKLeDki', builtin:true},
 ];
 const CT_LEGACY = {slj:'sljContract', photo:'photoContract'};
@@ -912,7 +912,7 @@ function sheetCtype({id}){
     <label class="f"><span>Nom du contrat</span><input type="text" name="name" value="${esc(t.name)}" required autofocus placeholder="ex. Contrat de featuring"></label>
     <label class="f"><span>Nom court (listes)</span><input type="text" name="short" value="${esc(t.short||'')}" placeholder="ex. Featuring"></label>
     <label class="f"><span>Onglet de la Sheet CRM KLXT BASE (créé tout seul)</span><input type="text" name="tab" value="${esc(t.tab||'')}" ${t.builtin?'readonly':''} placeholder="ex. Contrats Featuring"></label>
-    <label class="f"><span>Dossier où Portant range ces contrats (lien ou ID)</span><input type="text" name="folder" value="${esc(t.folderId||'')}" placeholder="https://drive.google.com/drive/folders/…"></label>
+    <label class="f"><span>Dossier(s) où Portant range ces contrats (lien ou ID, plusieurs séparés par une virgule)</span><input type="text" name="folder" value="${esc(t.folderId||'')}" placeholder="https://drive.google.com/drive/folders/…"></label>
     ${t.builtin?'':`<label class="f"><span>Adresse webhook du workflow Portant</span><input type="url" name="webhook" value="${esc(t.webhook||'')}" placeholder="https://webhooks.portant.co/…"></label>`}
     ${t.builtin?'':`<p class="empty" style="margin-top:0">Dans ton modèle Portant, utilise ces balises (elles correspondent aux colonnes de l’onglet) : {{Contact First Name}} {{Contact Last Name}} {{Contact Artiste}} {{Contact Email}} {{Contact Instagram}} {{Contact Website Url}} {{Contact Tiktok}} {{Contact Youtube}} {{Contact Phone}} {{Contact City}}. Dans Portant : nouveau workflow, source Webhook, Auto-Create activé, puis colle son adresse ci-dessus.</p>`}
     ${id?`<label class="chk"><input type="checkbox" name="off" ${t.off?'checked':''}> Masquer ce type (plus proposé à l’envoi)</label>`:''}
@@ -1310,7 +1310,7 @@ document.addEventListener('submit', async e => {
     UI.sheets.pop(); renderSheet(); return sendContract(c.id, fd.kind);
   }
   if(f.id==='ctypeform'){
-    const folder = (fd.folder||'').trim(); const folderId = (folder.match(/folders\/([\w-]{10,})/)||folder.match(/[?&]id=([\w-]{10,})/)||[])[1] || folder;
+    const folderId = (fd.folder||'').split(/[\s,;]+/).filter(Boolean).map(x => (x.match(/folders\/([\w-]{10,})/)||x.match(/[?&]id=([\w-]{10,})/)||[])[1] || x).join(',');
     const id = f.dataset.id || ('ct-'+uid());
     const base = get(id) || ctypeById(id) || {};
     const rec = {...base, id, type:'ctype', name:fd.name.trim(), short:(fd.short||'').trim(), tab:(fd.tab||'').trim() || base.tab || ('Contrats '+((fd.short||'').trim()||fd.name.trim())).slice(0,90), folderId, webhook: fd.webhook!==undefined ? (fd.webhook||'').trim() : (base.webhook||''), off:!!fd.off};
