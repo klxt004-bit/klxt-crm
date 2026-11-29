@@ -139,7 +139,7 @@ label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -243,6 +243,42 @@ async function remove(id){ const r = DB.map.get(id); if(r) await save({...r, del
 async function saveMeta(patch){ DB.meta = {...DB.meta, ...patch}; await Store.setMeta(DB.meta); }
 const settings = () => ({...DEFAULTS, ...(DB.meta.settings||{})});
 
+/* ---------- fusion des doublons (même nom d'artiste) ---------- */
+// même normalisation que le script (accents, casse, espaces et ponctuation ignorés)
+const normName = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9$]/g,'');
+const dupKey = c => { const k = normName(c.artist) || (!c.artist ? normName(c.name) : ''); return k.length>=2 ? k : ''; };
+function findDuplicateGroups(){
+  const groups = {};
+  live('contact').forEach(c => { const k = dupKey(c); if(k) (groups[k] = groups[k] || []).push(c); });
+  return Object.values(groups).filter(g => g.length > 1);
+}
+// règle stable (même résultat sur le Mac et le téléphone) : fiche HubSpot d'abord, puis la plus ancienne
+const keeperRank = (a,b) => (b.id.startsWith('hs-c-') - a.id.startsWith('hs-c-')) || ((a.createdAt||0)-(b.createdAt||0)) || (a.id<b.id?-1:1);
+async function mergeDuplicates({silent=false}={}){
+  const groups = findDuplicateGroups();
+  if(!groups.length){ if(!silent) toast('Aucun doublon trouvé'); return 0; }
+  const changes = [], moved = new Map();
+  groups.forEach(g => {
+    g.sort(keeperRank);
+    const keep = {...g[0]}, others = g.slice(1);
+    others.forEach(o => {
+      Object.keys(o).forEach(k => { if(['id','type','createdAt','updatedAt','deleted','_dirty','tags'].includes(k)) return; if((keep[k]===undefined||keep[k]===''||keep[k]===null) && o[k]!==undefined && o[k]!=='') keep[k] = o[k]; });
+      const tags = [keep.tags, o.tags].join(',').split(',').map(t=>t.trim()).filter(Boolean);
+      keep.tags = [...new Set(tags)].join(', ');
+      keep.createdAt = Math.min(keep.createdAt||Infinity, o.createdAt||Infinity);
+      moved.set(o.id, keep.id);
+      changes.push({...o, deleted:true, mergedInto:keep.id});
+    });
+    changes.push(keep);
+  });
+  // tout ce qui pointait vers une fiche fusionnée (deals, tâches, notes, DM, contrats…) suit la fiche gardée
+  [...DB.map.values()].forEach(r => { if(!r.deleted && r.contactId && moved.has(r.contactId)) changes.push({...r, contactId: moved.get(r.contactId)}); });
+  await saveMany(changes);
+  const n = moved.size;
+  toast(`🔗 ${n} doublon${n>1?'s':''} fusionné${n>1?'s':''}`);
+  return n;
+}
+
 function contactName(c){ if(!c) return 'Contact supprimé'; return c.artist || c.name || (c.instagram ? '@'+igHandle(c.instagram) : '') || c.email || c.phone || 'Sans nom'; }
 function contactSub(c){ const parts=[]; if(c.artist && c.name) parts.push(c.name); const co=c.companyId&&get(c.companyId); if(co&&!co.deleted) parts.push(co.name); if(c.phone) parts.push(c.phone); else if(c.instagram) parts.push('@'+String(c.instagram).replace(/^@/,'')); else if(c.email) parts.push(c.email); return parts.join(' · '); }
 const dealsOf = cid => live('deal').filter(d => d.contactId===cid).sort((a,b)=>b.createdAt-a.createdAt);
@@ -309,6 +345,7 @@ async function syncNow(manual=false){
     if(newLeads.length){ toast(`${newLeads.length} nouvelle${newLeads.length>1?'s':''} demande${newLeads.length>1?'s':''} du site 🎧`); await saveMeta({lastSeenSite: now()}); }
     Sync.status='ok'; Sync.msg='Synchronisé · '+frDateTime(now());
     if(manual) toast('Synchronisé ✓');
+    if(incoming.some(r=>r.type==='contact')) await mergeDuplicates({silent:true});
     if(incoming.length) refresh();
   }catch(e){
     Sync.status='bad'; Sync.msg='Échec synchro : '+e.message;
@@ -523,9 +560,10 @@ function viewSettings(){
     <div class="btns">
       <button class="btn" data-act="export">Exporter (JSON)</button>
       <button class="btn" data-act="import">Importer un fichier</button>
+      <button class="btn" data-act="mergedups">Fusionner les doublons${(()=>{const n=findDuplicateGroups().reduce((a,g)=>a+g.length-1,0);return n?` (${n})`:"";})()}</button>
       <button class="btn d" data-act="wipe">Tout effacer sur cet appareil</button>
     </div>
-    <p class="empty">L’import accepte une sauvegarde de l’app (.json) ou un export de contacts HubSpot (.csv).</p>
+    <p class="empty">L’import accepte une sauvegarde de l’app (.json) ou un export de contacts HubSpot (.csv). Les fiches avec le même nom d’artiste sont fusionnées automatiquement (deals, tâches, notes et DM rattachés à la fiche gardée).</p>
   </div>
   <div class="card"><h2>Installer l’app</h2>
     <p class="empty" style="margin:0">iPhone : Safari → Partager → « Sur l’écran d’accueil ». Android/Chrome : menu ⋮ → « Installer l’application ». Ordinateur : icône d’installation dans la barre d’adresse de Chrome/Edge.</p>
@@ -829,6 +867,7 @@ document.addEventListener('click', async e => {
     case 'confirmok': { const fn = UI._confirm; UI.sheets.pop(); renderSheet(); if(fn) await fn(); return; }
     case 'contract': return requestContract(id);
     case 'export': return exportData();
+    case 'mergedups': { await mergeDuplicates(); return render(); }
     case 'import': { const fp=$('#filepick'); fp.value=''; fp.accept='.json,.csv,application/json,text/csv'; fp.click(); return; }
     case 'wipe': return confirmBox('Tout effacer ?','Supprime toutes les données de CET appareil (pas celles déjà synchronisées sur ta Google Sheet).','Tout effacer', async () => { await Store.clear(); DB.map.clear(); DB.meta={}; render(); toast('Données effacées'); });
   }
@@ -959,6 +998,7 @@ $('#filepick').addEventListener('change', async e => {
       const fresh = recs.filter(r => { const cur=DB.map.get(r.id); return !cur || (r.updatedAt||0) > (cur.updatedAt||0); });
       await saveMany(fresh);
       toast(`${fresh.length} élément(s) importé(s)`);
+      await mergeDuplicates({silent:true});
     } else {
       const rows = parseCSV(text); const h = rows.shift().map(x=>x.trim().toLowerCase());
       const col = (...names) => h.findIndex(x => names.includes(x));
@@ -968,6 +1008,7 @@ $('#filepick').addEventListener('change', async e => {
         if(!first && !last && !email && !phone) return; if((email && existing.has(email.toLowerCase())) || (phone && existing.has(phone.toLowerCase()))) return;
         recs.push({id:uid(), type:'contact', name:[first,last].filter(Boolean).join(' '), email, phone, source:'hubspot'}); });
       await saveMany(recs); toast(`${recs.length} contact(s) importé(s)`);
+      await mergeDuplicates({silent:true});
     }
     render();
   }catch(err){ toast('Import impossible : '+err.message); }
@@ -982,6 +1023,7 @@ $('#filepick').addEventListener('change', async e => {
   const h = location.hash.replace('#','');
   if(VIEWS.some(v=>v[0]===h)) UI.view = h;
   render();
+  if(await mergeDuplicates({silent:true})) render();
   if(window.KLXT_SEED && !all.length){ await saveMany(window.KLXT_SEED); render(); }
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
   window.addEventListener('online', () => { paintSync(); syncNow(); });
