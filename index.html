@@ -57,7 +57,8 @@ nav button.on{color:var(--accent)}
 .btn:disabled{opacity:.5}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .fab{position:fixed;right:16px;bottom:calc(76px + var(--safe-b));width:54px;height:54px;border-radius:50%;background:var(--accent);border:0;color:#fff;font-size:28px;box-shadow:0 6px 20px rgba(255,90,31,.4);z-index:15;cursor:pointer}
-input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=url],input[type=password],input[type=search],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+:root{color-scheme:dark}
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=datetime-local],input[type=url],input[type=password],input[type=search],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{min-height:80px;resize:vertical}
 label.f{display:block;margin-bottom:10px}
@@ -106,6 +107,37 @@ label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .stg-meta{display:flex;gap:14px;margin:8px 0;font-size:13px;color:var(--muted);flex-wrap:wrap}
 .stg-meta label{display:flex;align-items:center;gap:6px}
 .stg-meta input{width:66px;padding:6px 8px}
+/* Publier */
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
+.drop.over,.drop:hover{border-color:var(--accent);color:var(--text);background:rgba(255,90,31,.06)}
+.drop b{display:block;font-size:30px;margin-bottom:6px}
+.upbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
+.upbar i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+.mediasel{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.mediasel .th,.mcard .th{width:72px;height:96px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-size:28px;overflow:hidden;flex:none}
+.mediasel .th img,.mediasel .th video,.mcard .th img{width:100%;height:100%;object-fit:cover}
+.av img{width:100%;height:100%;object-fit:cover}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;font-size:12px}
+.mcard:hover{border-color:var(--accent)}
+.mcard .th{width:100%;height:150px;margin-bottom:6px}
+.mcard .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard .s{color:var(--muted)}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.opt>b{display:block;font-size:13px;margin-bottom:8px}
+/* Fiche contact grand format + contenus */
+.sheet.wide{max-height:100dvh;height:100dvh;border-radius:0;max-width:none}
+.cgrid{display:block}
+.ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ccard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:130px}
+.ccard:hover{border-color:var(--accent)}
+.ccard .ic{font-size:30px;line-height:1}
+.ccard .k{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.ccard .t{font-weight:700;font-size:15px;line-height:1.25}
+.ccard .m{font-size:12px;color:var(--muted);margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ccard .clink{font-size:12px;color:var(--accent2);text-decoration:none}
+.cstat{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all}
 @media(min-width:900px){
   nav.bottom{display:none}
@@ -121,6 +153,10 @@ label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
   .col{flex:0 0 260px}
   .scrim{align-items:center}
   .sheet{border-radius:20px;max-height:86vh}
+  .sheet.wide{width:94vw;max-width:1240px;height:92vh;max-height:92vh;border-radius:20px;padding:8px 28px 24px}
+  .cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:start}
+  .ccards{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .ccard{min-height:150px}
   .toast{bottom:30px}
 }
 </style>
@@ -133,13 +169,14 @@ label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 <nav class="bottom" id="bottomnav"></nav>
 <div id="sheets"></div>
 <input type="file" id="filepick" hidden>
+<input type="file" id="mediapick" accept="video/*,image/*" hidden>
 <script>
 'use strict';
 /* =========================================================
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.9.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -389,10 +426,11 @@ const ICONS = {
   pipeline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>',
   contacts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.6"/></svg>',
   dm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8.5 8.5 0 01-12.4 7.6L3 21l1.4-5.4A8.5 8.5 0 1121 12z"/><path d="M8 13l3-3 2.5 2L16 9.5"/></svg>',
+  posts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg>',
   tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>',
   settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
 };
-const VIEWS = [['today',"Aujourd'hui"],['dm','DM'],['pipeline','Pipeline'],['contacts','Contacts'],['tasks','Tâches'],['settings','Réglages']];
+const VIEWS = [['today',"Aujourd'hui"],['dm','DM'],['posts','Publier'],['pipeline','Pipeline'],['contacts','Contacts'],['tasks','Tâches'],['settings','Réglages']];
 const UI = { view:'today', dmFilter:'wait', contactFilter:'all', contactQuery:'', taskFilter:'open', sheets:[] };
 function go(v){ UI.view=v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); window.scrollTo(0,0); }
 function renderNav(){
@@ -407,7 +445,7 @@ function topbar(title){ return `<header class="top"><h1>${esc(title)}</h1><div c
 function render(){
   renderNav();
   const m = $('#main');
-  const fn = {today:viewToday, dm:viewDm, pipeline:viewPipeline, contacts:viewContacts, tasks:viewTasks, settings:viewSettings}[UI.view] || viewToday;
+  const fn = {today:viewToday, dm:viewDm, posts:viewPosts, pipeline:viewPipeline, contacts:viewContacts, tasks:viewTasks, settings:viewSettings}[UI.view] || viewToday;
   m.innerHTML = fn();
   paintSync();
   if(UI.view==='contacts'){ const s=$('#cq'); if(s && UI._focusSearch){ s.focus(); s.setSelectionRange(s.value.length,s.value.length); UI._focusSearch=false; } }
@@ -540,6 +578,145 @@ function taskRow(k){
   const c = k.contactId ? get(k.contactId) : null;
   return `<div class="row"><label class="chk" style="padding:0"><input type="checkbox" data-act="toggletask" data-id="${k.id}" ${k.done?'checked':''}></label><div class="main" data-open-task="${k.id}"><div class="t" style="${k.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(k.title)}</div><div class="s">${c?esc(contactName(c)):''}</div></div>${k.due&&!k.done?`<span class="pill ${dueClass(k.due)}">${esc(dueLabel(k.due))}</span>`:''}</div>`;
 }
+/* ---------- Publier sur Instagram ---------- */
+const POST_ST = {draft:['📝','Brouillon'], queued:['⏳','En attente'], processing:['⚙️','Instagram traite…'], published:['✅','Publié'], error:['⚠️','Erreur']};
+const postSt = p => { const st = p.status||'draft'; if(st==='queued' && p.scheduledAt > now()+60e3) return ['⏰','Programmé le '+frDateTime(p.scheduledAt)]; return POST_ST[st] || POST_ST.draft; };
+const isVid = m => /^video\//.test(m||'');
+const fmtSize = n => n>=1048576 ? (n/1048576).toFixed(n>=10485760?0:1)+' Mo' : Math.max(1,Math.round((n||0)/1024))+' Ko';
+const dtLocal = t => { const d = new Date(t); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
+const handles = s => String(s||'').split(/[\s,;]+/).map(igHandle).filter(Boolean);
+UI.previews = {}; UI.thumbs = {};
+function postRow(p){
+  const [ic, lab] = postSt(p); const c = p.contactId && get(p.contactId);
+  const th = UI.previews[p.mediaId] && !isVid(p.mediaMime) ? `<img src="${UI.previews[p.mediaId]}">` : (UI.thumbs[p.mediaId] ? `<img src="${UI.thumbs[p.mediaId]}">` : (isVid(p.mediaMime)?'🎬':'🖼'));
+  return `<div class="row" data-act="openpost" data-id="${p.id}"><div class="av" style="border-radius:10px;overflow:hidden">${th}</div><div class="main"><div class="t">${esc(String(p.caption||'').split('\n')[0] || p.mediaName || 'Post sans légende')}</div><div class="s">${ic} ${esc(lab)}${c?' · '+esc(contactName(c)):''}${p.status==='error'?' · '+esc(p.error||''):''}</div></div>${p.permalink?`<a class="btn s" href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir ↗</a>`:''}</div>`;
+}
+function viewPosts(){
+  const all = live('post').sort((a,b)=>(b.publishedAt||b.scheduledAt||b.updatedAt||0)-(a.publishedAt||a.scheduledAt||a.updatedAt||0));
+  const g = (title, f, sortAsc) => { let l = all.filter(f); if(sortAsc) l = l.sort((a,b)=>(a.scheduledAt||0)-(b.scheduledAt||0)); return l.length ? `<div class="card"><h2>${title} <span class="n">${l.length}</span></h2>${l.map(postRow).join('')}</div>` : ''; };
+  const body = g('⏳ À publier', p=>['queued','processing'].includes(p.status), true) + g('⚠️ Erreurs', p=>p.status==='error') + g('📝 Brouillons', p=>!p.status||p.status==='draft') + g('✅ Publiés', p=>p.status==='published');
+  return topbar('Publier') + `
+  <div class="drop" data-act="newpost" id="dropmain"><b>＋</b>Glisse une vidéo ou une photo ici, ou clique pour créer un post Instagram</div>
+  <div class="btns" style="margin:10px 0 14px"><button class="btn" data-act="medialib">📁 Mes médias</button></div>
+  ${body || '<div class="empty">Aucun post pour l’instant.</div>'}`;
+}
+function sheetPost(top){
+  if(!top.d){ const o = top.id ? get(top.id) : null; if(top.id && !o) return null; top.d = o ? {...o} : {shareToFeed:true, when:'now', trial:'', ...(top.prefill||{})}; }
+  const d = top.d, locked = ['processing','published'].includes(d.status);
+  const c = d.contactId && get(d.contactId);
+  const contacts = live('contact').sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  const places = live('place').sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr'));
+  const up = UI.upload && UI.upload.sheet===top ? UI.upload : null;
+  const vid = d.mediaId ? isVid(d.mediaMime) : true;
+  const prev = d.mediaId && UI.previews[d.mediaId];
+  const thumb = prev ? (vid ? `<video src="${prev}" muted playsinline preload="metadata"></video>` : `<img src="${prev}">`) : (UI.thumbs[d.mediaId] ? `<img src="${UI.thumbs[d.mediaId]}">` : (vid?'🎬':'🖼'));
+  const sugg = [...new Set([c && igHandle(c.instagram), ...live('contact').filter(x=>x.id!==d.contactId && false).map(x=>igHandle(x.instagram))].filter(Boolean))];
+  const st = d.id ? postSt(d) : null;
+  const media = d.mediaId
+    ? `<div class="mediasel"><div class="th">${thumb}</div><div class="main" style="min-width:0"><div class="t" style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(d.mediaName||'Média')}</div><div class="s" style="color:var(--muted);font-size:12px">${vid?'Reel':'Photo'} · ${fmtSize(d.mediaSize)}</div>${locked?'':`<div class="btns" style="margin-top:8px"><button class="btn s" type="button" data-act="pickfile">Changer</button><button class="btn s" type="button" data-act="medialib">📁 Mes médias</button></div>`}</div></div>`
+    : up ? `<div class="opt"><b>Envoi de « ${esc(up.name)} »…</b><div class="upbar"><i id="upbar" style="width:${up.pct||0}%"></i></div><div class="empty" id="uptxt">${up.err?'⚠️ '+esc(up.err):(up.pct||0)+' %'}</div></div>`
+    : `<div class="drop" data-act="pickfile" id="droppost"><b>＋</b>Glisse ta vidéo ou ta photo ici<br>ou clique pour la choisir</div><div class="btns" style="margin-top:8px"><button class="btn s" type="button" data-act="medialib">📁 Choisir dans mes médias</button></div>`;
+  return sheetHead(d.id ? 'Post Instagram' : 'Nouveau post Instagram') + `
+  ${st?`<div class="s" style="color:var(--muted);margin:-6px 0 12px">${st[0]} ${esc(st[1])}${d.permalink?` · <a href="${esc(d.permalink)}" target="_blank" rel="noopener">Voir sur Instagram ↗</a>`:''}</div>`:''}
+  ${d.status==='error'?`<div class="banner" style="background:rgba(255,77,94,.1);border-color:rgba(255,77,94,.35);color:#ffd0d5">⚠️ ${esc(d.error||'Erreur')}</div>`:''}
+  ${d.status==='processing'?`<div class="banner">Instagram reçoit et traite la vidéo (1 à 5 min). Le statut se met à jour tout seul.</div>`:''}
+  <form id="postform" data-id="${esc(d.id||'')}">
+    ${media}
+    <fieldset ${locked?'disabled':''} style="border:0;padding:0;margin:12px 0 0">
+    <label class="f"><span>Légende <small id="capn" style="float:right">${String(d.caption||'').length} / 2200</small></span><textarea name="caption" maxlength="2200" style="min-height:110px" placeholder="Ta légende, tes #hashtags, tes @mentions…">${esc(d.caption||'')}</textarea></label>
+    <label class="f"><span>Lier à un contact (optionnel)</span><select name="contactId"><option value="">—</option>${contacts.map(x=>`<option value="${x.id}" ${x.id===d.contactId?'selected':''}>${esc(contactName(x))}</option>`).join('')}</select></label>
+    ${vid ? `<div class="opt"><b>🎬 Reel</b>
+      <label class="f"><span>Reel d’essai (montré d’abord à des non-abonnés)</span><select name="trial"><option value="" ${!d.trial?'selected':''}>Non, Reel normal</option><option value="manual" ${d.trial==='manual'?'selected':''}>Oui, je décide ensuite de le partager à mes abonnés</option><option value="auto" ${d.trial==='auto'?'selected':''}>Oui, partagé tout seul s’il marche bien</option></select></label>
+      <label class="f"><span>Nom de l’audio d’origine (au lieu de « Audio original »)</span><input type="text" name="audioName" maxlength="100" value="${esc(d.audioName||'')}" placeholder="ex. KLXT – Nuit (prod)"></label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" name="shareToFeed" ${d.shareToFeed!==false?'checked':''} style="width:auto"> Afficher aussi dans le fil (grille du profil)</label>
+      <div class="empty" style="margin-top:6px">Le nom de l’audio ne peut être choisi qu’une fois.</div></div>` : ''}
+    <div class="opt"><b>👥 Personnes</b>
+      <label class="f"><span>Collaboration (jusqu’à 3 comptes : le post apparaît aussi sur leur profil s’ils acceptent)</span><input type="text" name="collaborators" autocapitalize="off" value="${esc(d.collaborators||'')}" placeholder="@artiste @autre"></label>
+      ${sugg.length?`<div class="suggest">${sugg.map(h=>`<span class="chip" data-act="addcollab" data-v="${esc(h)}">＋ @${esc(h)} en collab</span><span class="chip" data-act="addtag" data-v="${esc(h)}">＋ identifier @${esc(h)}</span>`).join('')}</div>`:''}
+      <label class="f"><span>Identifier des personnes</span><input type="text" name="userTags" autocapitalize="off" value="${esc(d.userTags||'')}" placeholder="@pseudo1 @pseudo2"></label></div>
+    <div class="opt"><b>📍 Lieu</b>
+      <select name="locationId"><option value="">Aucun lieu</option>${places.map(x=>`<option value="${esc(x.fbId)}" ${x.fbId===d.locationId?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="__new">＋ Ajouter un lieu…</option></select></div>
+    <div class="opt"><b>🕒 Quand</b>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="radio" name="when" value="now" ${d.when!=='later'?'checked':''} style="width:auto"> Maintenant</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="when" value="later" ${d.when==='later'?'checked':''} style="width:auto"> Programmer le</label>
+      ${d.when==='later'?`<input type="datetime-local" name="at" value="${esc(d.at || dtLocal(d.scheduledAt || now()+3600e3))}" style="margin-top:8px">`:''}</div>
+    </fieldset>
+    <div class="btns" style="margin-top:4px">
+      ${locked ? '' : `<button class="btn p" type="submit" name="go" value="publish">${d.when==='later'?'⏰ Programmer':'📤 Publier maintenant'}</button><button class="btn" type="submit" name="go" value="draft">Enregistrer en brouillon</button>`}
+      ${d.id && d.status==='queued' ? `<button class="btn" type="button" data-act="postcancel" data-id="${d.id}">Annuler la programmation</button>`:''}
+      ${d.id && d.status!=='processing' ? `<button class="btn d" type="button" data-act="delpost" data-id="${d.id}">Supprimer</button>`:''}
+    </div>
+    <div class="empty" style="margin-top:8px">La vidéo est envoyée dans ton dossier Drive « KLXT CRM – Médias », puis à Instagram. La publication prend 1 à 5 min.</div>
+  </form>`;
+}
+function sheetMedia(top){
+  if(!UI.media || (!UI.media.loading && now()-UI.media.at > 60e3)) loadMedia();
+  const m = UI.media || {};
+  return sheetHead('Mes médias') + `
+  <div class="drop" data-act="pickfile" id="dropmedia" style="padding:14px"><b style="font-size:22px">＋</b>Glisse ou choisis un fichier à envoyer</div>
+  ${m.folderUrl?`<div class="empty" style="margin:8px 0"><a href="${esc(m.folderUrl)}" target="_blank" rel="noopener">Ouvrir le dossier dans Google Drive ↗</a></div>`:''}
+  ${m.loading && !m.files ? '<div class="empty">Chargement du dossier Drive…</div>' : m.error ? `<div class="empty">⚠️ ${esc(m.error)}</div>` :
+    `<div class="mgrid" style="margin-top:10px">${(m.files||[]).map(f => `<div class="mcard" data-act="pickmedia" data-id="${f.id}"><div class="th">${UI.thumbs[f.id]?`<img src="${UI.thumbs[f.id]}">`:(isVid(f.mime)?'🎬':'🖼')}</div><div class="n">${esc(f.name)}</div><div class="s">${isVid(f.mime)?'Vidéo':'Photo'} · ${fmtSize(f.size)} · ${esc(frDate(new Date(f.createdAt).toISOString()))}</div></div>`).join('') || '<div class="empty">Le dossier est vide.</div>'}</div>`}`;
+}
+async function loadMedia(){
+  UI.media = {...(UI.media||{}), loading:true};
+  try{ const r = await api({action:'mediaList'}); UI.media = {files:r.files, folderUrl:r.folderUrl, at:now()}; }
+  catch(err){ UI.media = {error: /Action inconnue/.test(err.message) ? 'Mets à jour le script Apps Script (nouvelle version) pour utiliser la médiathèque.' : err.message, at:now()}; }
+  if(UI.sheets.at(-1)?.kind==='media') renderSheet();
+  const need = (UI.media.files||[]).filter(f=>!(f.id in UI.thumbs)).slice(0,12).map(f=>f.id);
+  if(need.length){ try{ const t = await api({action:'mediaThumbs', ids:need}); need.forEach(id => { UI.thumbs[id] = t.thumbs[id]||''; }); }catch(e){ need.forEach(id=>{ UI.thumbs[id]=''; }); } if(UI.sheets.at(-1)?.kind==='media') renderSheet(); }
+}
+function sheetPlace(){
+  return sheetHead('Ajouter un lieu') + `
+  <form id="placeform">
+    <label class="f"><span>Nom affiché dans le CRM</span><input type="text" name="name" placeholder="ex. Le Lieu Unique – Nantes" autofocus required></label>
+    <label class="f"><span>ID ou lien de la page Facebook du lieu</span><input type="text" name="fb" autocapitalize="off" placeholder="ex. 108105505885543" required></label>
+    <div class="empty" style="margin-bottom:10px">Instagram n’accepte que les lieux qui ont une page Facebook. Sur Facebook, ouvre la page du lieu → <b>À propos</b> → <b>Transparence de la Page</b> : tu y trouves l’<b>ID de la Page</b> (une suite de chiffres). Un lien du type facebook.com/profile.php?id=… marche aussi.</div>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button></div>
+  </form>`;
+}
+const postComposer = () => UI.sheets.slice().reverse().find(t=>t.kind==='post');
+async function uploadFile(file){
+  if(!file) return;
+  if(!/^(video|image)\//.test(file.type)) return toast('Choisis une vidéo ou une photo');
+  if(file.size > 1024*1048576) return toast('Fichier trop lourd (1 Go max)');
+  if(!syncConfigured()) return toast('Configure la synchro dans Réglages');
+  if(!navigator.onLine) return toast('Il faut être connecté pour envoyer un média');
+  let top = postComposer();
+  if(!top){ openSheet('post',{}); top = postComposer(); sheetPost(top); }
+  else { while(UI.sheets.at(-1)!==top) UI.sheets.pop(); }
+  const d = top.d; d.mediaId = ''; const up = UI.upload = {sheet:top, name:file.name, pct:0};
+  renderSheet();
+  const paint = () => { const b=$('#upbar'), t=$('#uptxt'); if(b) b.style.width=up.pct+'%'; if(t) t.textContent = up.err ? '⚠️ '+up.err : up.pct+' %'; };
+  try{
+    const st = await api({action:'mediaStart', name:file.name, mime:file.type, size:file.size});
+    const CH = 4*1024*1024; let res;
+    for(let off=0; off<file.size; off+=CH){
+      const blob = file.slice(off, Math.min(file.size, off+CH));
+      const data = await new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]||''); r.onerror=ko; r.readAsDataURL(blob); });
+      let tries = 0;
+      for(;;){ try{ res = await api({action:'mediaChunk', uploadId:st.uploadId, offset:off, data}); break; }catch(err){ if(++tries>=3) throw err; await new Promise(r=>setTimeout(r,1500*tries)); } }
+      up.pct = Math.round(Math.min(file.size, off+CH)/file.size*100); paint();
+    }
+    if(!res || !res.done) throw new Error('Envoi incomplet');
+    const f = res.file; UI.previews[f.id] = URL.createObjectURL(file);
+    Object.assign(d, {mediaId:f.id, mediaName:f.name, mediaMime:f.mime||file.type, mediaSize:f.size||file.size});
+    if(UI.media && UI.media.files) UI.media.files.unshift(f);
+    UI.upload = null; if(UI.sheets.includes(top)) renderSheet(); toast('✓ Média envoyé dans Drive');
+  }catch(err){
+    up.err = /Action inconnue/.test(err.message) ? 'Mets à jour le script Apps Script (nouvelle version) pour envoyer des médias.' : err.message; paint();
+    setTimeout(()=>{ if(UI.upload===up){ UI.upload=null; if(UI.sheets.includes(top)) renderSheet(); } }, 6000);
+  }
+}
+function readPostForm(){
+  const f = $('#postform'); const top = postComposer(); if(!f || !top) return;
+  const d = top.d; const fd = new FormData(f);
+  ['caption','collaborators','userTags','audioName','trial','contactId','at'].forEach(k => { if(fd.has(k)) d[k] = fd.get(k); });
+  if(f.elements.shareToFeed) d.shareToFeed = f.elements.shareToFeed.checked;
+  if(fd.has('when')) d.when = fd.get('when');
+  if(fd.has('locationId') && fd.get('locationId')!=='__new') d.locationId = fd.get('locationId');
+}
+
 function viewTasks(){
   let list = live('task');
   if(UI.taskFilter==='open') list = list.filter(k=>!k.done);
@@ -597,10 +774,10 @@ function renderSheet(){
   const top = UI.sheets[UI.sheets.length-1];
   const host = $('#sheets');
   if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
-  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, deal:sheetDeal, task:sheetTask, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
+  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
   const body = fn(top);
   if(body==null){ UI.sheets.pop(); return renderSheet(); }
-  host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog"><div class="grab"></div>${body}</div></div>`;
+  host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet${top.kind==='contact'?' wide':''}" role="dialog"><div class="grab"></div>${body}</div></div>`;
   document.body.style.overflow='hidden';
   const af = host.querySelector('[autofocus]'); if(af && matchMedia('(min-width:900px)').matches) af.focus();
   if(top.kind==='dm'){ const sh = host.querySelector('.sheet'); const th = host.querySelector('#thread'); if(sh && th) sh.scrollTop = th.offsetTop + th.offsetHeight - sh.clientHeight + 80; }
@@ -614,6 +791,7 @@ function sheetContact({id}){
   const notes = live('note').filter(n=>n.contactId===id).sort((a,b)=>b.createdAt-a.createdAt);
   const wa = waLink(c.phone), ig = igLink(c.instagram), tt = ttLink(c.tiktok), yt = ytLink(c.youtube);
   const lives = notes.filter(n=>/^🎤/.test(n.body)).length;
+  const contents = contentsOf(id);
   return sheetHead(contactName(c), `<button class="btn s" data-act="editcontact" data-id="${id}">Modifier</button>`) + `
   <div class="s" style="color:var(--muted);margin:-6px 0 12px">${esc([c.artist&&c.name?c.name:'', c.phone, c.email].filter(Boolean).join(' · '))}</div>
   <div class="btns">
@@ -624,6 +802,7 @@ function sheetContact({id}){
     ${c.phone?`<button class="btn" data-act="copy" data-v="${esc(c.phone)}">Copier le n°</button>`:''}
     ${c.email?`<button class="btn" data-act="copy" data-v="${esc(c.email)}">Copier l’email</button>`:''}
   </div>
+  <div class="cgrid"><div>
   ${(() => { const co = c.companyId && get(c.companyId); const bits = [c.city?'📍 '+esc(c.city):'', c.style?'🎧 '+esc(c.style):'', co&&!co.deleted?`🏢 <a href="#" data-act="opencompany" data-id="${co.id}">${esc(co.name)}</a>`:''].filter(Boolean); return bits.length?`<div class="s" style="margin:8px 0">${bits.join(' · ')}</div>`:''; })()}
   ${c.tags?`<div class="sec">Tags</div><div>${esc(c.tags)}</div>`:''}
   ${(() => { const m = dmOfContact(id); if(!m) return ''; const last = (m.messages||[]).slice(-3); return `<div class="sec">DM Instagram ${dmWaiting(m)?'· <b style="color:var(--accent2)">à répondre</b>':''}</div><div class="thread">${last.map(x=>`<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('')}</div><div class="btns"><button class="btn s" data-act="opendm" data-id="${m.id}">Voir la conversation</button><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a></div>`; })()}
@@ -634,12 +813,42 @@ function sheetContact({id}){
   <div class="sec">Tâches</div>
   ${tasks.map(taskRow).join('') || '<div class="empty">Aucune tâche.</div>'}
   <button class="btn s" data-act="newtask" data-cid="${id}" style="margin-top:6px">+ Tâche</button>
+  </div><div>
+  <div class="sec" style="font-size:14px;color:var(--text)">🎬 Contenus${contents.length?' · '+contents.length:''}</div>
+  ${contents.length ? `<div class="cstat">${CONTENT_STATUS.map(st => { const n = contents.filter(x=>(x.status||'done')===st.id).length; return n?`<span class="pill">${st.ic} ${n} ${esc(st.label.toLowerCase())}</span>`:''; }).join('')}</div>` : ''}
+  <div class="ccards">${contents.map(contentCard).join('')}<div class="ccard" data-act="newcontent" data-cid="${id}" style="align-items:center;justify-content:center;border-style:dashed;color:var(--muted)"><div class="ic">＋</div><div>Ajouter un contenu</div></div></div>
+  <div class="btns" style="margin-top:8px"><button class="btn s" data-act="newpost" data-cid="${id}">📤 Publier un post Instagram</button></div>
   <div class="sec">Notes</div>
   <form id="noteform" data-cid="${id}"><textarea name="body" placeholder="Ajouter une note…" style="min-height:60px"></textarea><button class="btn s" type="submit" style="margin:6px 0 10px">Ajouter la note</button></form>
   ${notes.map(n => `<div class="note"><small>${esc(frDateTime(n.createdAt))}${n.dealId?' · '+esc(get(n.dealId)?.title||''):''} <a href="#" data-act="delnote" data-id="${n.id}" style="float:right;color:var(--muted)">supprimer</a></small>${esc(n.body)}</div>`).join('')}
   <div class="sec">Fiche</div>
   <div class="empty">Créé le ${esc(frDate(c.createdAt))}${c.source?' · source : '+esc(c.source):''}</div>
-  <button class="btn s" data-act="mergepick" data-id="${id}" style="margin-top:8px">🔗 Fusionner avec une autre fiche…</button>`;
+  <button class="btn s" data-act="mergepick" data-id="${id}" style="margin-top:8px">🔗 Fusionner avec une autre fiche…</button>
+  </div></div>`;
+}
+const CONTENT_KINDS = [{id:'live',ic:'🎤',label:'Live SLJ'},{id:'clip',ic:'🎬',label:'Clip'},{id:'reel',ic:'📱',label:'Reel / TikTok'},{id:'prod',ic:'🎹',label:'Prod / beat'},{id:'photo',ic:'📸',label:'Photo / post'},{id:'other',ic:'✨',label:'Autre'}];
+const CONTENT_STATUS = [{id:'idea',ic:'💡',label:'Idée'},{id:'wip',ic:'🛠',label:'En cours'},{id:'done',ic:'✅',label:'Publié'}];
+const cKind = x => CONTENT_KINDS.find(k=>k.id===x.kind) || CONTENT_KINDS.at(-1);
+const cStat = x => CONTENT_STATUS.find(k=>k.id===(x.status||'done')) || CONTENT_STATUS[2];
+const contentsOf = cid => live('content').filter(x=>x.contactId===cid).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b.createdAt-a.createdAt);
+const safeUrl = u => { u = String(u||'').trim(); if(!u) return ''; if(!/^https?:\/\//i.test(u)) u = 'https://'+u; return u; };
+const contentCard = x => { const k = cKind(x), st = cStat(x); return `<div class="ccard" data-act="opencontent" data-id="${x.id}"><div class="ic">${k.ic}</div><div class="k">${esc(k.label)}</div><div class="t">${esc(x.title||k.label)}</div>${x.body?`<div class="s" style="font-size:12px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(x.body)}</div>`:''}<div class="m"><span>${st.ic} ${esc(x.date?frDate(x.date):st.label)}</span>${x.url?`<a class="clink" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">Voir ↗</a>`:''}</div></div>`; };
+function sheetContent({id, contactId}){
+  const x = id ? get(id) : {kind:'live', status:'done', date:today(), contactId};
+  if(!x) return null;
+  const c = get(x.contactId);
+  return sheetHead(id ? (x.title||'Contenu') : 'Nouveau contenu') + `
+  ${c?`<div class="s" style="color:var(--muted);margin:-6px 0 12px">Pour ${esc(contactName(c))}</div>`:''}
+  <form id="contentform" data-id="${id||''}" data-cid="${esc(x.contactId||'')}">
+    <label class="f"><span>Titre</span><input type="text" name="title" value="${esc(x.title)}" placeholder="ex. Live SLJ #4 – Nantes" autofocus></label>
+    <div class="grid2"><label class="f"><span>Type</span><select name="kind">${CONTENT_KINDS.map(k=>`<option value="${k.id}" ${k.id===x.kind?'selected':''}>${k.ic} ${esc(k.label)}</option>`).join('')}</select></label>
+    <label class="f"><span>Statut</span><select name="status">${CONTENT_STATUS.map(k=>`<option value="${k.id}" ${k.id===(x.status||'done')?'selected':''}>${k.ic} ${esc(k.label)}</option>`).join('')}</select></label></div>
+    <div class="grid2"><label class="f"><span>Date</span><input type="date" name="date" value="${esc(x.date||'')}"></label>
+    <label class="f"><span>Lien (Insta, YouTube, Drive…)</span><input type="text" inputmode="url" autocapitalize="off" name="url" value="${esc(x.url||'')}" placeholder="https://…"></label></div>
+    <label class="f"><span>Notes</span><textarea name="body" style="min-height:70px">${esc(x.body||'')}</textarea></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button>${x.url?`<a class="btn" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">Ouvrir le lien ↗</a>`:''}${id?`<button class="btn d" type="button" data-act="delcontent" data-id="${id}">Supprimer</button>`:''}</div>
+    ${id && !x.url ? `<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-act="postfromcontent" data-id="${id}">📤 Publier sur Instagram</button></div>`:''}
+  </form>`;
 }
 function sheetMergePick(top){
   const c = get(top.id); if(!c) return null;
@@ -910,6 +1119,20 @@ document.addEventListener('click', async e => {
     case 'delcontact': return confirmBox('Supprimer ce contact ?','Ses deals, tâches et notes resteront mais sans contact associé.','Supprimer', async () => { await remove(id); UI.sheets=[]; renderSheet(); render(); toast('Contact supprimé'); });
     case 'deldeal': return confirmBox('Supprimer ce deal ?','Cette action est synchronisée sur tous tes appareils.','Supprimer', async () => { await remove(id); UI.sheets.pop(); UI.sheets.pop(); renderSheet(); render(); toast('Deal supprimé'); });
     case 'deltask': await remove(id); closeSheet(); return;
+    case 'newcontent': return openSheet('content',{contactId:el.dataset.cid});
+    case 'newpost': { const c = el.dataset.cid && get(el.dataset.cid); return openSheet('post',{prefill: c ? {contactId:c.id, collaborators: igHandle(c.instagram)?'@'+igHandle(c.instagram):''} : {}}); }
+    case 'postfromcontent': { const x = get(id); if(!x) return; const c = get(x.contactId); return openSheet('post',{prefill:{contactId:x.contactId, contentId:x.id, caption:x.title||'', collaborators: c && igHandle(c.instagram)?'@'+igHandle(c.instagram):''}}); }
+    case 'openpost': if(e.target.closest('a[href]')) return; return openSheet('post',{id});
+    case 'pickfile': { if(UI.sheets.at(-1)?.kind==='post') readPostForm(); const fp=$('#mediapick'); fp.value=''; fp.click(); return; }
+    case 'medialib': if(UI.sheets.at(-1)?.kind==='post') readPostForm(); return openSheet('media',{});
+    case 'pickmedia': { const f = (UI.media?.files||[]).find(x=>x.id===id); if(!f) return; const top = postComposer();
+      if(!top){ UI.sheets.pop(); openSheet('post',{prefill:{mediaId:f.id, mediaName:f.name, mediaMime:f.mime, mediaSize:f.size}}); return; }
+      Object.assign(top.d, {mediaId:f.id, mediaName:f.name, mediaMime:f.mime, mediaSize:f.size}); while(UI.sheets.at(-1)!==top) UI.sheets.pop(); return renderSheet(); }
+    case 'addcollab': case 'addtag': { readPostForm(); const top = postComposer(); const k = a==='addcollab'?'collaborators':'userTags'; const l = handles(top.d[k]); if(!l.includes(el.dataset.v)) l.push(el.dataset.v); top.d[k] = l.map(h=>'@'+h).join(' '); return renderSheet(); }
+    case 'postcancel': { const p = get(id); if(!p) return; await save({...p, status:'draft'}); const top = postComposer(); if(top) top.d = {...get(id), when:'later'}; renderSheet(); render(); toast('Programmation annulée : le post repasse en brouillon'); return; }
+    case 'delpost': return confirmBox('Supprimer ce post ?', 'Il disparaît du CRM (la vidéo reste dans ton dossier Drive' + (get(id)?.status==='published'?', et le post reste sur Instagram':'') + ').', 'Supprimer', async () => { await remove(id); const t = postComposer(); if(t) UI.sheets.splice(UI.sheets.indexOf(t),1); renderSheet(); render(); toast('Post supprimé'); });
+    case 'opencontent': if(e.target.closest('a.clink')) return; return openSheet('content',{id});
+    case 'delcontent': return confirmBox('Supprimer ce contenu ?','Il disparaîtra de la fiche sur tous tes appareils.','Supprimer', async () => { await remove(id); UI.sheets.pop(); renderSheet(); render(); toast('Contenu supprimé'); });
     case 'confirmok': { const fn = UI._confirm; UI.sheets.pop(); renderSheet(); if(fn) await fn(); return; }
     case 'contract': return requestContract(id);
     case 'export': return exportData();
@@ -919,10 +1142,15 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('input', e => {
+  if(e.target.closest('#postform')){ readPostForm(); if(e.target.name==='caption'){ const n=$('#capn'); if(n) n.textContent = e.target.value.length+' / 2200'; } }
   if(e.target.id==='cq'){ UI.contactQuery = e.target.value; UI._focusSearch = true; render(); }
   if(e.target.id==='mq'){ const top = UI.sheets.at(-1); if(top){ top.q = e.target.value; const pos = e.target.selectionStart; renderSheet(); const i=$('#mq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } }
 });
 document.addEventListener('change', async e => {
+  if(e.target.closest('#postform')){
+    if(e.target.name==='locationId' && e.target.value==='__new'){ readPostForm(); e.target.value = postComposer()?.d.locationId||''; return openSheet('place',{}); }
+    readPostForm(); if(['when','contactId'].includes(e.target.name)) renderSheet(); return;
+  }
   if(e.target.closest('#dealform') && e.target.name==='stage'){
     const f = e.target.closest('form'); const pl = pipeById(f.pipelineId.value);
     if(!f.dataset.id) { const st=pl.stages.find(s=>s.id===e.target.value); if(st && !st.won && !st.lost) f.nextFollowUp.value = addDays(st.follow??3); return; }
@@ -978,6 +1206,35 @@ document.addEventListener('submit', async e => {
     const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'task', done:false};
     await save({...base, title:fd.title.trim(), due:fd.due, body:(fd.body||'').trim(), contactId:fd.contactId||null});
     closeSheet(); toast('Tâche enregistrée');
+  }
+  if(f.id==='postform'){
+    readPostForm(); const top = postComposer(); if(!top) return; const d = top.d;
+    const goPub = (e.submitter && e.submitter.value) !== 'draft';
+    let scheduledAt = 0;
+    if(goPub){
+      if(!d.mediaId) return toast(UI.upload ? 'Attends la fin de l’envoi du média' : 'Ajoute une vidéo ou une photo');
+      if(handles(d.collaborators).length>3) return toast('3 collaborateurs maximum');
+      if(d.when==='later'){ scheduledAt = new Date(d.at).getTime(); if(!scheduledAt || scheduledAt < now()+2*60e3) return toast('Choisis une date dans le futur (au moins 2 min)'); }
+      if(!syncConfigured()) return toast('Configure la synchro dans Réglages');
+    }
+    const base = d.id ? (get(d.id)||{}) : {id:uid(), type:'post'};
+    const rec = {...base, ...d, id:base.id, type:'post', kind: isVid(d.mediaMime)?'reel':'photo', scheduledAt, status: goPub?'queued':'draft', error:''};
+    delete rec.at; delete rec._dirty;
+    await save(rec);
+    UI.sheets.splice(UI.sheets.indexOf(top), 1); renderSheet(); render();
+    toast(!goPub ? 'Brouillon enregistré' : scheduledAt ? '⏰ Programmé le '+frDateTime(scheduledAt) : '📤 Envoi à Instagram… (1 à 5 min)');
+    if(goPub) syncNow(); return;
+  }
+  if(f.id==='placeform'){
+    const raw = String(fd.fb||'').trim(); const m = raw.match(/(?:[?&]id=|^|\/)(\d{6,})(?:\D|$)/);
+    if(!m) return toast('Il faut l’ID de la page (une suite de chiffres) : voir l’aide ci-dessous');
+    await save({id:uid(), type:'place', name:fd.name.trim(), fbId:m[1]});
+    UI.sheets.pop(); const top = postComposer(); if(top) top.d.locationId = m[1]; renderSheet(); toast('Lieu ajouté'); return;
+  }
+  if(f.id==='contentform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'content', contactId:f.dataset.cid};
+    await save({...base, title:(fd.title||'').trim(), kind:fd.kind, status:fd.status, date:fd.date||'', url:(fd.url||'').trim(), body:(fd.body||'').trim()});
+    closeSheet(); toast('Contenu enregistré'); return;
   }
   if(f.id==='dmreply'){
     const m = get(f.dataset.id); const text = (fd.text||'').trim(); if(!m || !text) return;
@@ -1042,6 +1299,10 @@ function parseCSV(text){
   if(cell||row.length){ row.push(cell); rows.push(row); }
   return rows;
 }
+$('#mediapick').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if(f) uploadFile(f); });
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('.drop'); if(z || UI.view==='posts' || postComposer()){ e.preventDefault(); document.querySelectorAll('.drop').forEach(x=>x.classList.toggle('over', x===z)); } });
+document.addEventListener('dragleave', e => { if(e.target.classList && e.target.classList.contains('drop')) e.target.classList.remove('over'); });
+document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(!f) return; if(UI.view==='posts' || postComposer() || UI.sheets.at(-1)?.kind==='media'){ e.preventDefault(); document.querySelectorAll('.drop').forEach(x=>x.classList.remove('over')); if(UI.sheets.at(-1)?.kind==='post') readPostForm(); uploadFile(f); } });
 $('#filepick').addEventListener('change', async e => {
   const file = e.target.files[0]; if(!file) return;
   const text = await file.text();
@@ -1086,6 +1347,8 @@ $('#filepick').addEventListener('change', async e => {
   window.addEventListener('hashchange', () => { const v=location.hash.replace('#',''); if(VIEWS.some(x=>x[0]===v) && v!==UI.view){ UI.view=v; render(); } });
   document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') syncNow(); });
   setInterval(() => { if(document.visibilityState==='visible') syncNow(); }, 5*60*1000);
+  // Posts Instagram en cours : statut rafraîchi toutes les 30 s
+  setInterval(() => { if(document.visibilityState==='visible' && live('post').some(p => p.status==='processing' || (p.status==='queued' && (p.scheduledAt||0) < now()+120e3))) syncNow(); }, 30*1000);
   syncNow();
 })();
 </script>
