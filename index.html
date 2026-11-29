@@ -139,7 +139,7 @@ label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -254,29 +254,47 @@ function findDuplicateGroups(){
 }
 // règle stable (même résultat sur le Mac et le téléphone) : fiche HubSpot d'abord, puis la plus ancienne
 const keeperRank = (a,b) => (b.id.startsWith('hs-c-') - a.id.startsWith('hs-c-')) || ((a.createdAt||0)-(b.createdAt||0)) || (a.id<b.id?-1:1);
+// fusionne « others » dans « keep » : champs vides complétés, tags réunis, tout ce qui pointait vers les autres fiches suit
+function mergeChanges(keep0, others){
+  const keep = {...keep0}, changes = [], moved = new Map();
+  others.forEach(o => {
+    Object.keys(o).forEach(k => { if(['id','type','createdAt','updatedAt','deleted','_dirty','tags','mergedInto'].includes(k)) return; if((keep[k]===undefined||keep[k]===''||keep[k]===null) && o[k]!==undefined && o[k]!=='') keep[k] = o[k]; });
+    const tags = [keep.tags, o.tags].join(',').split(',').map(t=>t.trim()).filter(Boolean);
+    keep.tags = [...new Set(tags)].join(', ');
+    keep.createdAt = Math.min(keep.createdAt||Infinity, o.createdAt||Infinity);
+    moved.set(o.id, keep.id);
+    changes.push({...o, deleted:true, mergedInto:keep.id});
+  });
+  changes.push(keep);
+  [...DB.map.values()].forEach(r => { if(!r.deleted && r.contactId && moved.has(r.contactId)) changes.push({...r, contactId: moved.get(r.contactId)}); });
+  return {changes, moved};
+}
 async function mergeDuplicates({silent=false}={}){
   const groups = findDuplicateGroups();
   if(!groups.length){ if(!silent) toast('Aucun doublon trouvé'); return 0; }
   const changes = [], moved = new Map();
-  groups.forEach(g => {
-    g.sort(keeperRank);
-    const keep = {...g[0]}, others = g.slice(1);
-    others.forEach(o => {
-      Object.keys(o).forEach(k => { if(['id','type','createdAt','updatedAt','deleted','_dirty','tags'].includes(k)) return; if((keep[k]===undefined||keep[k]===''||keep[k]===null) && o[k]!==undefined && o[k]!=='') keep[k] = o[k]; });
-      const tags = [keep.tags, o.tags].join(',').split(',').map(t=>t.trim()).filter(Boolean);
-      keep.tags = [...new Set(tags)].join(', ');
-      keep.createdAt = Math.min(keep.createdAt||Infinity, o.createdAt||Infinity);
-      moved.set(o.id, keep.id);
-      changes.push({...o, deleted:true, mergedInto:keep.id});
-    });
-    changes.push(keep);
-  });
+  groups.forEach(g => { g.sort(keeperRank); const r = mergeChanges(g[0], g.slice(1)); changes.push(...r.changes.filter(x=>x.type==='contact')); r.moved.forEach((v,k)=>moved.set(k,v)); });
   // tout ce qui pointait vers une fiche fusionnée (deals, tâches, notes, DM, contrats…) suit la fiche gardée
   [...DB.map.values()].forEach(r => { if(!r.deleted && r.contactId && moved.has(r.contactId)) changes.push({...r, contactId: moved.get(r.contactId)}); });
   await saveMany(changes);
   const n = moved.size;
   toast(`🔗 ${n} doublon${n>1?'s':''} fusionné${n>1?'s':''}`);
   return n;
+}
+async function mergeTwo(keepId, otherId){
+  const keep = get(keepId), other = get(otherId); if(!keep || !other || keepId===otherId) return;
+  const {changes} = mergeChanges(keep, [other]);
+  await saveMany(changes);
+  await save({id:uid(), type:'note', contactId:keepId, body:`🔗 Fiche fusionnée : ${contactName(other)}${other.email?' · '+other.email:''}${other.phone?' · '+other.phone:''}`});
+  toast('🔗 Fiches fusionnées');
+}
+// fiches qui ressemblent à c (même email, téléphone, Instagram, ou nom proche) — proposées en premier
+function similarContacts(c){
+  const n = dupKey(c), em = (c.email||'').toLowerCase(), ph = String(c.phone||'').replace(/\D/g,'').slice(-9), ig = igHandle(c.instagram);
+  const nn = [normName(c.artist), normName(c.name)].filter(x=>x.length>=3);
+  return live('contact').filter(o => o.id!==c.id && (
+    (em && (o.email||'').toLowerCase()===em) || (ph.length===9 && String(o.phone||'').replace(/\D/g,'').slice(-9)===ph) || (ig && igHandle(o.instagram)===ig) ||
+    (n && dupKey(o)===n) || [normName(o.artist), normName(o.name)].some(x => x.length>=3 && nn.some(y => x.includes(y) || y.includes(x)))));
 }
 
 function contactName(c){ if(!c) return 'Contact supprimé'; return c.artist || c.name || (c.instagram ? '@'+igHandle(c.instagram) : '') || c.email || c.phone || 'Sans nom'; }
@@ -578,7 +596,7 @@ function renderSheet(){
   const top = UI.sheets[UI.sheets.length-1];
   const host = $('#sheets');
   if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
-  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, deal:sheetDeal, task:sheetTask, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
+  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, deal:sheetDeal, task:sheetTask, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
   const body = fn(top);
   if(body==null){ UI.sheets.pop(); return renderSheet(); }
   host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog"><div class="grab"></div>${body}</div></div>`;
@@ -619,7 +637,21 @@ function sheetContact({id}){
   <form id="noteform" data-cid="${id}"><textarea name="body" placeholder="Ajouter une note…" style="min-height:60px"></textarea><button class="btn s" type="submit" style="margin:6px 0 10px">Ajouter la note</button></form>
   ${notes.map(n => `<div class="note"><small>${esc(frDateTime(n.createdAt))}${n.dealId?' · '+esc(get(n.dealId)?.title||''):''} <a href="#" data-act="delnote" data-id="${n.id}" style="float:right;color:var(--muted)">supprimer</a></small>${esc(n.body)}</div>`).join('')}
   <div class="sec">Fiche</div>
-  <div class="empty">Créé le ${esc(frDate(c.createdAt))}${c.source?' · source : '+esc(c.source):''}</div>`;
+  <div class="empty">Créé le ${esc(frDate(c.createdAt))}${c.source?' · source : '+esc(c.source):''}</div>
+  <button class="btn s" data-act="mergepick" data-id="${id}" style="margin-top:8px">🔗 Fusionner avec une autre fiche…</button>`;
+}
+function sheetMergePick(top){
+  const c = get(top.id); if(!c) return null;
+  const q = normName(top.q||''), ql = String(top.q||'').trim().toLowerCase();
+  const sim = similarContacts(c);
+  const row = o => `<div class="row" data-act="mergewith" data-id="${o.id}" data-keep="${c.id}"><div class="av">${esc(initials(contactName(o)))}</div><div class="main"><div class="t">${esc(contactName(o))}</div><div class="s">${esc(contactSub(o))}</div></div></div>`;
+  let list;
+  if(ql){ list = live('contact').filter(o => o.id!==c.id && ([o.artist,o.name,o.instagram].some(x=>q && normName(x).includes(q)) || [o.email,o.phone].some(x=>String(x||'').toLowerCase().includes(ql)))).sort((a,b)=>contactName(a).localeCompare(contactName(b))).slice(0,40); }
+  return sheetHead('Fusionner « '+contactName(c)+' »') + `
+  <p class="empty" style="margin-top:0">Choisis la fiche à fusionner <b>dans celle-ci</b>. Ses deals, tâches, notes et DM passeront sur « ${esc(contactName(c))} », et ses infos compléteront les champs vides.</p>
+  <input id="mq" type="search" placeholder="Rechercher un nom, email, téléphone…" value="${esc(top.q||'')}" autocomplete="off" autofocus>
+  ${ql ? `<div class="sec">Résultats</div>${list.map(row).join('') || '<div class="empty">Aucune fiche trouvée.</div>'}`
+       : `<div class="sec">Fiches qui se ressemblent</div>${sim.map(row).join('') || '<div class="empty">Aucune fiche similaire. Cherche par nom ci-dessus.</div>'}`}`;
 }
 function sheetDm({id}){
   const m = get(id); if(!m) return null;
@@ -813,6 +845,9 @@ document.addEventListener('click', async e => {
     case 'quickadd': return openSheet('quick');
     case 'newcontact': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('editContact',{});
     case 'editcontact': return openSheet('editContact',{id});
+    case 'mergepick': return openSheet('mergePick',{id, q:''});
+    case 'mergewith': { const keep = get(el.dataset.keep), other = get(id); if(!keep||!other) return;
+      return confirmBox('Fusionner ces deux fiches ?', `« ${contactName(other)} » sera fusionnée dans « ${contactName(keep)} ». Ses deals, tâches, notes et DM passeront sur la fiche gardée. Impossible d’annuler.`, 'Fusionner', async () => { await mergeTwo(keep.id, other.id); UI.sheets=[]; openSheet('contact',{id:keep.id}); render(); }); }
     case 'newdeal': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('deal',{contactId:el.dataset.cid, pipelineId:el.dataset.pid});
     case 'newtask': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('task',{contactId:el.dataset.cid});
     case 'cfilter': UI.contactFilter=el.dataset.v; return render();
@@ -874,6 +909,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('input', e => {
   if(e.target.id==='cq'){ UI.contactQuery = e.target.value; UI._focusSearch = true; render(); }
+  if(e.target.id==='mq'){ const top = UI.sheets.at(-1); if(top){ top.q = e.target.value; const pos = e.target.selectionStart; renderSheet(); const i=$('#mq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } }
 });
 document.addEventListener('change', async e => {
   if(e.target.closest('#dealform') && e.target.name==='stage'){
