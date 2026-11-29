@@ -139,7 +139,7 @@ label.f>span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -473,7 +473,8 @@ function viewDm(){
     : (ig.error ? `<div class="banner" style="border-color:rgba(255,77,94,.4);background:rgba(255,77,94,.08);color:#ffd0d5">⚠️ ${esc(ig.error)}</div>` : '');
   return topbar('DM Instagram') + status + `
   <div class="chips">${f('wait','À répondre · '+all.filter(dmWaiting).length)}${f('all','Toutes')}${f('nodeal','Sans deal en cours')}${f('deal','Deal en cours')}</div>
-  <div class="card">${list.map(m=>dmRow(m)).join('') || `<div class="empty">${UI.dmFilter==='wait' ? 'Rien en attente 👌' : 'Aucune conversation.'}</div>`}</div>
+  ${UI.dmFilter==='wait' && list.length>1 ? `<div class="btns" style="margin-bottom:8px"><button class="btn s" data-act="dmalldone">✓ Tout marquer comme traité</button></div>` : ''}
+  <div class="card">${list.map(m=>dmRow(m, UI.dmFilter==='wait' ? `<button class="btn s" data-act="dmdone" data-id="${m.id}" title="Traité" style="margin-left:6px">✓</button>` : '')).join('') || `<div class="empty">${UI.dmFilter==='wait' ? 'Rien en attente 👌' : 'Aucune conversation.'}</div>`}</div>
   ${ig.connected ? `<div class="btns"><button class="btn s" data-act="dmrefresh">Rafraîchir les DM</button><span class="empty">${ig.lastOk ? 'Dernière lecture : '+esc(frDateTime(ig.lastOk)) : ''}</span></div>` : ''}`;
 }
 
@@ -670,8 +671,16 @@ function sheetDm({id}){
     ${c && waLink(c.phone) ? `<a class="btn s" href="${waLink(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
   </div>
   <div class="sec">Conversation</div>
-  <div class="thread" id="thread">${(m.messages||[]).map(x => `<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('') || '<div class="empty">Aucun message récupéré.</div>'}</div>
-  <div class="empty">Tu réponds dans Instagram ; la conversation se met à jour ici à la prochaine synchro (2 à 10 min). Le CRM garde les 40 derniers messages de chaque conversation.</div>`;
+  ${(() => {
+    // messages envoyés depuis l'app : en attente / en erreur (une fois partis, ils apparaissent dans la conversation)
+    const outs = live('dmout').filter(o => o.convId===m.convId && o.status!=='sent').sort((a,b)=>a.createdAt-b.createdAt);
+    const win = m.lastIn && (now() - m.lastIn) < 24*3600e3;
+    const left = win ? Math.max(1, Math.round((24*3600e3 - (now()-m.lastIn))/3600e3)) : 0;
+    return `<div class="thread" id="thread">${(m.messages||[]).map(x => `<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('') || '<div class="empty">Aucun message récupéré.</div>'}${outs.map(o => `<div class="bub me" style="opacity:.75">${esc(o.text)}<small>${o.status==='error' ? '⚠️ '+esc(o.error||'Échec de l’envoi')+' · <a href="#" data-act="dmoutdel" data-id="'+o.id+'">retirer</a>' : '⏳ envoi à la prochaine synchro…'}</small></div>`).join('')}</div>
+    ${win ? `<form id="dmreply" data-id="${m.id}" style="margin-top:10px"><textarea name="text" placeholder="Répondre à ${esc(dmTitle(m))}…" style="min-height:70px"></textarea><div class="btns" style="margin-top:6px"><button class="btn p" type="submit">Envoyer</button><span class="empty">Fenêtre Instagram : encore ~${left} h pour répondre d’ici.</span></div></form>`
+          : `<div class="empty" style="margin-top:10px">${m.lastIn ? 'Son dernier message date de plus de 24 h : Instagram ne permet plus de répondre depuis l’app. Utilise « Répondre sur Insta ».' : 'Instagram ne permet de répondre depuis l’app qu’après un message de la personne (dans les 24 h).'}</div>`}
+    <div class="empty">Les nouveaux messages arrivent ici à chaque synchro (2 à 10 min). Le CRM garde les 40 derniers messages de chaque conversation.</div>`;
+  })()}`;
 }
 function sheetEditContact({id, prefill}){
   const c = id ? get(id) : (prefill||{});
@@ -862,6 +871,8 @@ document.addEventListener('click', async e => {
     case 'opendm': return openSheet('dm',{id});
     case 'dmrefresh': if(!syncConfigured()) return toast('Configure la synchro dans Réglages'); Sync.igForce = true; toast('Lecture des DM…'); return syncNow(true);
     case 'dmdone': { const m=get(id); if(!m) return; await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false}); toast('DM marqué comme traité'); return refresh(); }
+    case 'dmalldone': { const l = live('dm').filter(dmWaiting); return confirmBox(`Marquer ${l.length} conversation${l.length>1?'s':''} comme traitée${l.length>1?'s':''} ?`, 'Elles quittent « À répondre » et y reviennent dès que la personne t’écrit un nouveau message.', 'Tout marquer', async () => { await saveMany(l.map(m => ({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false}))); toast('✓ Conversations marquées comme traitées'); refresh(); }); }
+    case 'dmoutdel': { e.preventDefault(); await remove(id); renderSheet(); return; }
     case 'dmundo': { const m=get(id); if(!m) return; await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt:0, forceWaiting:true}); toast('Remis dans « À répondre »'); return refresh(); }
     case 'dmdeal': { const m=get(id); if(!m) return; let c = dmContact(m);
       if(!c){ c = await save({id:uid(), type:'contact', instagram: m.username?'@'+m.username:'', source:'instagram', tags:'DM Insta'}); }
@@ -967,6 +978,14 @@ document.addEventListener('submit', async e => {
     const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'task', done:false};
     await save({...base, title:fd.title.trim(), due:fd.due, body:(fd.body||'').trim(), contactId:fd.contactId||null});
     closeSheet(); toast('Tâche enregistrée');
+  }
+  if(f.id==='dmreply'){
+    const m = get(f.dataset.id); const text = (fd.text||'').trim(); if(!m || !text) return;
+    await save({id:uid(), type:'dmout', convId:m.convId, dmId:m.id, igsid:m.igsid||'', username:m.username||'', text, status:'pending'});
+    await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false});
+    renderSheet(); render();
+    toast(syncConfigured() ? (navigator.onLine ? 'Envoi…' : 'Hors ligne : envoi à la reconnexion') : 'Configure la synchro pour envoyer');
+    syncNow(); return;
   }
   if(f.id==='noteform'){
     if(!fd.body.trim()) return;
