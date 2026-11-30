@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KLXT CRM</title>
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KLXT CRM">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/zalando-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/zalando-800.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* ===== KLXT — charte Street Live Jam : noir, blanc, et les images ===== */
+@font-face{font-family:"Slj";src:url(fonts/slj.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Zalando Sans Expanded";src:url(fonts/zalando-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Zalando Sans Expanded";src:url(fonts/zalando-600.woff2) format("woff2");font-weight:500 700;font-display:swap}
+@font-face{font-family:"Zalando Sans Expanded";src:url(fonts/zalando-800.woff2) format("woff2");font-weight:800 900;font-display:swap}
+@font-face{font-family:"Space Mono";src:url(fonts/spacemono-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Space Mono";src:url(fonts/spacemono-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{
+  /* Kit : Surface #0A0A0A · Carte #161616 · Texte #FFFFFF · Secondaire #A0A0A0 · Filets #3A3A3A */
+  --bg:#0A0A0A;--panel:#161616;--panel2:#1F1F1F;--line:#2C2C2C;--line2:#3A3A3A;--text:#FFFFFF;--muted:#A0A0A0;
+  --accent:#FFFFFF;--accent2:#FFFFFF;--ink:#0A0A0A;
+  --ok:#7BD88F;--bad:#FF6B6B;--warn:#F2C14E;--info:#A0A0A0;
+  --sans:"Zalando Sans Expanded",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --mono:"Space Mono",ui-monospace,Menlo,Consolas,monospace;
+  --display:"Slj","Zalando Sans Expanded",sans-serif;
+  --r:16px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:400 14px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(10,10,10,.82) 0%,rgba(10,10,10,.94) 45%,#0A0A0A 100%),url(assets/bg.jpg) center top/cover no-repeat;opacity:1}
+::selection{background:#fff;color:#0A0A0A}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--text);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--text)}
+#app{display:flex;min-height:100vh}
+nav.side{display:none}
+main{flex:1;min-width:0;padding:calc(14px + var(--safe-t)) 16px calc(92px + var(--safe-b));max-width:1140px;margin:0 auto;width:100%}
+header.top{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
+header.top h1{font-size:26px;font-weight:800;margin:0;flex:1;letter-spacing:-.02em;line-height:1.1}
+.sync{font:400 11px/1 var(--mono);letter-spacing:.02em;color:var(--muted);display:flex;align-items:center;gap:7px;background:rgba(22,22,22,.8);border:1px solid var(--line2);border-radius:99px;padding:7px 12px;cursor:pointer;text-transform:uppercase}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+/* Navigation */
+nav.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(10,10,10,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:var(--safe-b);z-index:20}
+nav button{flex:1;min-width:0;background:none;border:0;padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#6E6E6E;font-size:9px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;transition:color .15s}
+nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav button svg{width:21px;height:21px;stroke-width:1.8}
+nav button.on{color:var(--text)}
+/* Cartes */
+.card{background:rgba(22,22,22,.88);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .n{font:400 11px/1 var(--mono);background:transparent;border:1px solid var(--line2);border-radius:99px;padding:3px 8px;color:var(--text);letter-spacing:0}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.stat{background:rgba(22,22,22,.88);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.stat b{display:block;font:700 24px/1.15 var(--mono);letter-spacing:-.03em;margin-bottom:4px}
+.stat span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}
+.row .main{flex:1;min-width:0}
+.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:38px;height:38px;border-radius:50%;background:var(--bg);border:1px solid var(--line2);display:grid;place-items:center;font-weight:800;font-size:12px;flex:none;color:var(--text);overflow:hidden;letter-spacing:.02em}
+.pill{font:400 10.5px/1.5 var(--mono);padding:2px 9px;border-radius:99px;background:transparent;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.pill.late{border-color:rgba(255,107,107,.45);color:var(--bad)}
+.pill.today{border-color:#fff;color:#0A0A0A;background:#fff}
+.pill.ok{border-color:rgba(123,216,143,.45);color:var(--ok)}
+/* Boutons */
+.btn{background:transparent;border:1px solid var(--line2);border-radius:99px;padding:9px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center;font-weight:600;font-size:13px;transition:background .15s,border-color .15s,color .15s;color:var(--text);text-decoration:none}
+.btn:hover{border-color:#fff}
+.btn.p{background:#fff;border-color:#fff;color:#0A0A0A;font-weight:800}
+.btn.p:hover{background:#E6E6E6}
+.btn.s{padding:6px 12px;font-size:12px}
+.btn.d{color:var(--bad);border-color:rgba(255,107,107,.35)}
+.btn:disabled{opacity:.4}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.fab{position:fixed;right:16px;bottom:calc(80px + var(--safe-b));width:56px;height:56px;border-radius:50%;background:#fff;border:0;color:#0A0A0A;font-size:30px;font-weight:300;line-height:1;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.06);z-index:15;cursor:pointer}
+/* Formulaires */
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=datetime-local],input[type=url],input[type=password],input[type=search],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:11px 13px;outline:none;transition:border-color .15s}
+input[type=date],input[type=datetime-local],input[type=number]{font-family:var(--mono);font-size:13px}
+input::placeholder,textarea::placeholder{color:#6E6E6E}
+input:focus,select:focus,textarea:focus{border-color:#fff}
+textarea{min-height:80px;resize:vertical}
+label.f,div.f{display:block;margin-bottom:12px}
+label.f>span,div.f>span{display:block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;align-items:center;gap:10px;padding:6px 0}
+.chk input{width:20px;height:20px;accent-color:#fff}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips.kinds{flex-wrap:wrap;overflow:visible}.chips.kinds .chip{cursor:pointer}
+.chip{background:transparent;border:1px solid var(--line2);border-radius:99px;padding:7px 14px;font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--muted)}
+.chip:hover{color:var(--text)}
+.chip.on{background:#fff;border-color:#fff;color:#0A0A0A}
+.search{margin-bottom:12px}
+.empty{color:var(--muted);font-size:13px;padding:6px 0}
+/* Kanban */
+.board{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;margin:0 -16px;padding-left:16px;padding-right:16px}
+.col{flex:0 0 82%;max-width:300px;scroll-snap-align:start;background:rgba(22,22,22,.88);border:1px solid var(--line);border-radius:var(--r);padding:12px;min-width:0;display:flex;flex-direction:column;max-height:calc(100vh - 200px)}
+.col.over{border-color:#fff}
+.col h3{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;margin:2px 2px 10px;display:flex;justify-content:space-between;gap:6px;line-height:1.35}
+.col h3 small{color:var(--muted);font:400 11px var(--mono);letter-spacing:0;text-transform:none;white-space:nowrap}
+.col .list{overflow-y:auto;flex:1}
+.deal{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+.deal:hover{border-color:var(--line2)}
+.deal .t{font-weight:600;font-size:13.5px}
+.deal .s{font-size:11.5px;color:var(--muted);margin-top:2px}
+.deal .b{display:flex;justify-content:space-between;align-items:center;margin-top:9px;gap:6px}
+.amt{font:700 13px var(--mono);color:var(--text)}
+/* Fenêtres */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);border:1px solid var(--line2);border-bottom:0;border-radius:22px 22px 0 0;width:100%;max-width:640px;max-height:92vh;overflow-y:auto;padding:8px 18px calc(22px + var(--safe-b))}
+.sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:4px auto 10px}
+.sheet header{display:flex;align-items:center;gap:10px;margin-bottom:14px;position:sticky;top:-8px;background:var(--bg);padding:8px 0;z-index:2}
+.sheet header h2{flex:1;margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet.wide>header h2,.sheet.wide header:first-of-type h2{font-family:var(--display);font-weight:400;font-size:36px;line-height:1.15;letter-spacing:.01em;padding-top:4px}
+.x{background:transparent;border:1px solid var(--line2);border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:18px;flex:none;line-height:1}
+.x:hover{border-color:#fff}
+.sec{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin:22px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;font-size:13.5px;white-space:pre-wrap}
+.note small{display:block;color:var(--muted);font:400 10.5px var(--mono);margin-bottom:5px}
+.stagebar{display:flex;gap:3px;margin:8px 0 14px}
+.stagebar i{flex:1;height:4px;border-radius:2px;background:var(--line2)}
+.stagebar i.on{background:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--safe-b));background:#fff;color:#0A0A0A;font-weight:600;padding:11px 18px;border-radius:99px;z-index:60;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:90vw}
+.banner{background:rgba(22,22,22,.88);border:1px solid var(--line2);border-left:3px solid #fff;color:var(--text);border-radius:12px;padding:11px 14px;font-size:12.5px;margin-bottom:14px}
+.banner a{font-weight:600}
+.bub{max-width:82%;padding:9px 13px;border-radius:18px 18px 18px 6px;margin:4px 0;font-size:13.5px;white-space:pre-wrap;word-wrap:break-word;background:var(--panel2);border:1px solid var(--line)}
+.bub.me{margin-left:auto;background:#fff;color:#0A0A0A;border-color:#fff;border-radius:18px 18px 6px 18px}
+.bub small{display:block;font:400 10px var(--mono);color:var(--muted);margin-top:3px}
+.bub.me small{color:#555}
+.thread{display:flex;flex-direction:column;margin:6px 0 12px}
+.dot-new{width:8px;height:8px;border-radius:50%;background:#fff;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.stg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px}
+.stg-meta{display:flex;gap:14px;margin:8px 0;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.stg-meta label{display:flex;align-items:center;gap:6px}
+.stg-meta input{width:66px;padding:6px 8px}
+/* Publier */
+.drop{border:1px dashed var(--line2);border-radius:var(--r);padding:26px 14px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s;background:rgba(22,22,22,.6)}
+.drop.over,.drop:hover{border-color:#fff;color:var(--text);background:rgba(255,255,255,.04)}
+.drop b{display:block;font-size:30px;font-weight:300;margin-bottom:6px}
+.upbar{height:4px;border-radius:2px;background:var(--line2);overflow:hidden;margin:8px 0}
+.upbar i{display:block;height:100%;background:#fff;width:0;transition:width .2s}
+.mediasel{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.mediasel .th,.mcard .th{width:72px;height:96px;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:28px;overflow:hidden;flex:none}
+.mediasel .th img,.mediasel .th video,.mcard .th img{width:100%;height:100%;object-fit:cover}
+.av img{width:100%;height:100%;object-fit:cover}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;cursor:pointer;font-size:12px}
+.mcard:hover{border-color:#fff}
+.mcard .th{width:100%;height:150px;margin-bottom:6px}
+.mcard .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard .s{color:var(--muted);font-family:var(--mono);font-size:10.5px}
+.suggest{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.opt>b{display:block;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+/* Fiche contact grand format + contenus */
+.sheet.wide{max-height:100dvh;height:100dvh;border-radius:0;max-width:none;border:0}
+.cgrid{display:block}
+.ccards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ccard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:130px;transition:border-color .15s}
+.ccard:hover{border-color:#fff}
+.ccard .ic{font-size:28px;line-height:1}
+.ccard .k{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.ccard .t{font-weight:800;font-size:14px;line-height:1.25}
+.ccard .m{font:400 10.5px var(--mono);color:var(--muted);margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ccard .clink{font-size:11px;color:var(--text)}
+.cstat{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
+/* Marque dans la barre latérale */
+nav.side .brand{display:flex;align-items:center;gap:12px;padding:6px 10px 26px}
+nav.side .brand img{width:40px;height:auto;display:block}
+nav.side .brand span{font:400 10px/1.3 var(--mono);color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+nav.side .brand span b{display:block;font:800 15px/1.1 var(--sans);color:var(--text);letter-spacing:.02em;text-transform:none}
+nav.side .ver{margin-top:auto;padding:10px;font:400 10px var(--mono);color:#5A5A5A;letter-spacing:.06em}
+@media(max-width:899px){
+  nav.bottom button span{display:none}
+  nav.bottom button.on span{display:block;font-size:8.5px;letter-spacing:.02em;overflow:visible;max-width:none}
+  nav.bottom button{overflow:visible}
+  nav.bottom{padding-left:12px;padding-right:12px}
+  nav.bottom button{padding:12px 0 10px;justify-content:center;min-height:54px}
+  nav.bottom button svg{width:22px;height:22px}
+  .stat span{font-size:9.5px;letter-spacing:.05em}
+  .stat b{font-size:22px}
+  header.top h1{font-size:28px}
+}
+@media(min-width:900px){
+  .board{margin:0 -34px;padding:0 34px 10px}
+  nav.bottom{display:none}
+  nav.side{display:flex;flex-direction:column;gap:2px;width:228px;padding:26px 14px 18px;border-right:1px solid var(--line);background:rgba(10,10,10,.9);position:sticky;top:0;height:100vh;flex:none}
+  nav.side button{flex:none;flex-direction:row;gap:12px;font-size:11.5px;letter-spacing:.08em;padding:11px 12px;border-radius:12px;justify-content:flex-start;color:var(--muted);position:relative}
+  nav.side button:hover{color:var(--text);background:rgba(255,255,255,.03)}
+  nav.side button.on{background:var(--panel);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+  nav.side button svg{width:18px;height:18px}
+  main{padding:30px 34px 48px}
+  header.top{margin:0 0 22px}
+  header.top h1{font-size:36px}
+  .fab{bottom:30px;right:30px;width:58px;height:58px}
+  .stats{grid-template-columns:repeat(4,1fr)}
+  .stat{padding:16px 18px}
+  .stat b{font-size:28px}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .col{flex:0 0 260px}
+  .scrim{align-items:center}
+  .sheet{border-radius:22px;border-bottom:1px solid var(--line2);max-height:86vh}
+  .sheet.wide{width:94vw;max-width:1240px;height:92vh;max-height:92vh;border-radius:22px;border:1px solid var(--line2);padding:8px 32px 28px}
+  .sheet.wide>header h2,.sheet.wide header:first-of-type h2{font-size:48px}
+  .cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px;align-items:start}
+  .ccards{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .ccard{min-height:150px}
+  .toast{bottom:34px}
+}
+/* ===== Verre liquide + fonds moodboard (v1.19) ===== */
+:root{
+  /* Couleurs tirées du moodboard : bleu affiche SETUP, vert affiche SETUP, ambre logo 3D, rouge clavier, lavande ciel des quais */
+  --blue:43,101,211;--green:46,130,85;--amber:214,150,72;--red:217,56,43;--lav:150,160,215;
+  --c1:var(--amber);--c2:var(--blue);--c3:var(--red);
+  --glass:linear-gradient(145deg,rgba(255,255,255,.11),rgba(255,255,255,.035) 45%,rgba(255,255,255,.02)),linear-gradient(rgba(14,14,20,.30),rgba(14,14,20,.30));
+  --glass-solid:rgba(18,18,20,.55);
+  --gline:rgba(255,255,255,.13);
+  --gshadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(255,255,255,.03),0 12px 40px -12px rgba(0,0,0,.55);
+  --blur:blur(26px) saturate(170%);
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+}
+body[data-view=today]{--c1:var(--amber);--c2:var(--blue);--c3:var(--red)}
+body[data-view=dm]{--c1:var(--blue);--c2:var(--lav);--c3:var(--amber)}
+body[data-view=posts]{--c1:var(--red);--c2:var(--amber);--c3:var(--blue)}
+body[data-view=pipeline]{--c1:var(--green);--c2:var(--blue);--c3:var(--amber)}
+body[data-view=contacts]{--c1:var(--lav);--c2:var(--amber);--c3:var(--green)}
+body[data-view=contracts]{--c1:var(--green);--c2:var(--amber);--c3:var(--lav)}
+body[data-view=tasks]{--c1:var(--blue);--c2:var(--green);--c3:var(--red)}
+body[data-view=settings]{--c1:var(--lav);--c2:var(--blue);--c3:var(--green)}
+html{background:#0A0A0A}
+body{background:transparent}
+/* Fond : texture liquide irisée (générée pour KLXT) qui défile avec la page, vue à travers un verre cannelé */
+/* Fond : 3 couleurs par page en dégradé + relief liquide flouté qui défile avec la page */
+:root{--p1:#FF8A3D;--p2:#FFC23D;--p3:#3A7BFF;--ang:125deg}
+body[data-view=today]{--p1:#4A78D8;--p2:#FFD3B6;--p3:#FF9466;--ang:180deg;--c1:255,148,102}
+body[data-view=dm]{--p1:#2F6BFF;--p2:#22C3E6;--p3:#9C8CFF;--ang:200deg;--c1:34,195,230}
+body[data-view=posts]{--p1:#F2453D;--p2:#FF8A3D;--p3:#FFC23D;--ang:35deg;--c1:255,138,61}
+body[data-view=pipeline]{--p1:#1FA86B;--p2:#1CC7B3;--p3:#3A7BFF;--ang:160deg;--c1:28,199,179}
+body[data-view=contacts]{--p1:#8E7CFF;--p2:#FF9F7A;--p3:#4C8DFF;--ang:300deg;--c1:255,159,122}
+body[data-view=contracts]{--p1:#22A060;--p2:#8FD45A;--p3:#F5B93A;--ang:75deg;--c1:143,212,90}
+body[data-view=tasks]{--p1:#3570FF;--p2:#2CC8F0;--p3:#FF8A3D;--ang:250deg;--c1:44,200,240}
+body[data-view=lives]{--p1:#FF5A4E;--p2:#FFB03D;--p3:#8E7CFF;--ang:140deg;--c1:255,176,61}
+body[data-view=settings]{--p1:#1E2A6B;--p2:#3D6BE0;--p3:#9C8CFF;--ang:180deg;--c1:156,140,255}
+body::before{content:"";position:fixed;inset:-6vh -6vw;z-index:-2;pointer-events:none;
+  background:
+    url(assets/liquid-mono.jpg) 0 calc(var(--sy,0px) * -0.55)/100% auto repeat-y,
+    linear-gradient(var(--ang,160deg),var(--p1) 0%,var(--p2) 48%,var(--p3) 100%);
+  background-blend-mode:soft-light,normal;filter:saturate(1.15);
+  transform:translate3d(0,0,0) skewY(var(--skew,0deg)) scaleY(var(--stretch,1));transform-origin:50% 50%;will-change:transform,background-position}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.25'/></svg>"),
+    linear-gradient(180deg,rgba(6,6,12,.22),rgba(6,6,12,.26) 50%,rgba(6,6,12,.38));}
+body[data-view=today]::after{background:linear-gradient(180deg,rgba(6,6,12,.10),rgba(6,6,12,.12) 50%,rgba(6,6,12,.22))}
+body[data-view=today] .card,body[data-view=today] .stat{background:linear-gradient(160deg,rgba(74,120,216,.22),rgba(74,120,216,.06) 60%),var(--glass)}
+/* Surfaces en verre */
+.card,.stat,.col,.sync,.mediasel,.drop,.banner{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gline);box-shadow:var(--gshadow)}
+.card,.stat,.col{position:relative;border-radius:22px}
+.card::after,.stat::after,.col::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(150deg,rgba(255,255,255,.5),rgba(255,255,255,.06) 32%,rgba(255,255,255,0) 60%,rgba(255,255,255,.18));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.card,.stat,.col{border-color:transparent}
+.banner{border-left:1px solid var(--gline);border-radius:18px;background:linear-gradient(120deg,rgba(255,255,255,.10),rgba(255,255,255,.03) 60%),rgba(10,10,14,.5)}
+.drop{border:1px dashed rgba(255,255,255,.28)}
+/* Éléments intérieurs : verre léger, sans flou (plus fluide) */
+.deal,.note,.stg,.opt,.ccard,.mcard{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.deal:hover,.ccard:hover,.mcard:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22)}
+input[type=text],input[type=tel],input[type=email],input[type=number],input[type=date],input[type=datetime-local],input[type=url],input[type=password],input[type=search],select,textarea{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:14px;box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+input:focus,select:focus,textarea:focus{border-color:rgba(255,255,255,.55);box-shadow:0 0 0 4px rgba(255,255,255,.07)}
+select option{background:#161616}
+.av{background:linear-gradient(145deg,rgba(var(--c1),.35),rgba(var(--c2),.25));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.row{border-top-color:rgba(255,255,255,.07)}
+/* Boutons verre */
+.btn,.chip,.x{background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.chip{color:rgba(255,255,255,.75)}
+.btn:hover,.chip:hover,.x:hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border-color:rgba(255,255,255,.3)}
+.btn.p,.chip.on{background:linear-gradient(180deg,#fff,#E8E8E8);border-color:#fff;color:#0A0A0A;box-shadow:inset 0 1px 0 #fff,0 6px 22px -6px rgba(var(--c1),.8)}
+.btn.p:hover{background:#fff}
+.btn.d{color:#FF8A80}
+.fab{background:linear-gradient(180deg,#fff,#E6E6E6);box-shadow:inset 0 1px 0 #fff,0 0 0 6px rgba(255,255,255,.08),0 12px 36px -6px rgba(var(--c1),.9)}
+.card h2 .n,.pill{background:rgba(10,10,14,.35);border-color:rgba(255,255,255,.16)}
+.pill.late{background:rgba(40,6,10,.55);color:#FFB4B4;border-color:rgba(255,140,140,.45)}
+.pill.ok{background:rgba(4,30,14,.5);color:#A8F0B8}
+.sync{background:var(--glass)}
+.stagebar i{background:rgba(255,255,255,.14)}
+.stagebar i.on{background:linear-gradient(90deg,rgba(var(--c1),1),#fff)}
+.upbar{background:rgba(255,255,255,.14)}.upbar i{background:linear-gradient(90deg,rgba(var(--c1),1),#fff)}
+.stat b{background:linear-gradient(180deg,#fff 40%,rgba(255,255,255,.7));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bub{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12)}
+/* Fenêtres en verre */
+.scrim{background:rgba(5,5,8,.45);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
+.sheet{background:linear-gradient(160deg,rgba(var(--c1),.16),rgba(20,20,24,.78) 35%,rgba(14,14,16,.86));-webkit-backdrop-filter:blur(40px) saturate(170%);backdrop-filter:blur(40px) saturate(170%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 30px 80px -20px rgba(0,0,0,.8)}
+.sheet header{background:linear-gradient(180deg,rgba(18,18,22,.6) 50%,rgba(18,18,22,0));-webkit-backdrop-filter:none;backdrop-filter:none;margin-left:-18px;margin-right:-18px;padding:10px 18px 14px;border-radius:0}
+@media(min-width:900px){.sheet header{margin-left:-28px;margin-right:-28px;padding-left:28px;padding-right:28px}.sheet.wide header{margin-left:-32px;margin-right:-32px;padding-left:32px;padding-right:32px}}
+.sheet .grab{background:rgba(255,255,255,.3)}
+.toast{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(235,235,235,.9));-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 #fff,0 14px 40px -8px rgba(0,0,0,.6)}
+/* Barre du bas flottante (téléphone) */
+@media(max-width:899px){
+  nav.bottom{left:12px;right:12px;bottom:calc(10px + var(--safe-b));padding:6px 8px;border-radius:30px;background:linear-gradient(180deg,rgba(40,40,46,.55),rgba(20,20,24,.6));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 16px 40px -10px rgba(0,0,0,.7)}
+  nav.bottom button{min-height:50px;padding:8px 0 6px;border-radius:22px;color:rgba(255,255,255,.55)}
+  nav.bottom button.on{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));box-shadow:inset 0 1px 0 rgba(255,255,255,.3);color:#fff;flex:1.6}
+  main{padding-bottom:calc(110px + var(--safe-b))}
+  .fab{bottom:calc(84px + var(--safe-b))}
+  .toast{bottom:calc(150px + var(--safe-b))}
+  .sheet{border-bottom:0}
+}
+/* Barre latérale flottante (ordinateur) */
+@media(min-width:900px){
+  nav.side{margin:14px 0 14px 14px;height:calc(100vh - 28px);top:14px;border-radius:28px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(170deg,rgba(255,255,255,.09),rgba(255,255,255,.025) 50%,rgba(255,255,255,.04)),rgba(14,14,20,.30);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 20px 60px -20px rgba(0,0,0,.6)}
+  nav.side button{border-radius:16px}
+  nav.side button.on{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.12)}
+  nav.side button.on svg{filter:drop-shadow(0 0 6px rgba(var(--c1),.9))}
+  .sheet,.sheet.wide{border-radius:28px}
+}
+.i{width:1em;height:1em;vertical-align:-.15em;flex:none}
+.ccard .ic .i{width:26px;height:26px;opacity:.9}
+.av .i{width:17px;height:17px}
+.mediasel .th .i,.mcard .th .i{width:30px;height:30px;opacity:.6}
+:root{--muted:#CFCFD4}
+.stat span,.card h2,.row .s,.sec,label.f>span{text-shadow:0 1px 8px rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="side" id="sidenav"></nav>
+  <main id="main"></main>
+</div>
+<nav class="bottom" id="bottomnav"></nav>
+<div id="sheets"></div>
+<input type="file" id="filepick" hidden>
+<input type="file" id="mediapick" accept="video/*,image/*" hidden>
+<script>
+'use strict';
+/* =========================================================
+   KLXT CRM — PWA offline-first
+   Données : IndexedDB (fallback localStorage). Sync : Apps Script.
+   ========================================================= */
+const APP_VERSION = '1.23.0';
+const STAGES = [
+  {id:'live',       label:'Est venu au live',            p:.1, follow:2},
+  {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
+  {id:'decouverte', label:'Session découverte proposée', p:.2, follow:3},
+  {id:'payante',    label:'Session payante proposée',    p:.6, follow:3},
+  {id:'prod',       label:'Prod en cours',               p:.7, follow:7},
+  {id:'contrat',    label:'Contrat envoyé',              p:.9, follow:3},
+  {id:'paye',       label:'Paiement effectué',           p:1,  won:true},
+  {id:'perdu',      label:'Fermée perdue',               p:0,  lost:true},
+];
+// Pipeline principal par défaut (reçoit les demandes du site et les inscriptions aux lives).
+// Les pipelines sont des fiches « pipeline » synchronisées : tant que tu n'as rien modifié, c'est celui-ci qui s'applique.
+const MAIN_PIPE = 'pl-prod';
+const DEFAULT_PIPELINE = {id:MAIN_PIPE, type:'pipeline', name:'Prods', order:0, stages:STAGES};
+const DEFAULTS = {price:150, deposit:50, ownerName:'KLXT'};
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-'+Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+const now = () => Date.now();
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => ymd(new Date());
+const addDays = (n, from) => { const d = from ? new Date(from+'T12:00:00') : new Date(); d.setDate(d.getDate()+n); return ymd(d); };
+const frDate = s => { if(!s) return ''; const d = new Date(String(s).length===10 ? s+'T12:00:00' : s); return d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); };
+const frDateTime = t => t ? new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : '';
+const euro = n => (Number(n)||0).toLocaleString('fr-FR',{maximumFractionDigits:0})+' €';
+const initials = s => (String(s||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()) || '?';
+const waLink = phone => { let d = String(phone||'').replace(/[^\d+]/g,''); if(!d) return ''; if(d.startsWith('+')) d=d.slice(1); else if(d.startsWith('00')) d=d.slice(2); else if(d.length===10 && d.startsWith('0')) d='33'+d.slice(1); else if(d.length===9 && /^[67]/.test(d)) d='33'+d; return 'https://wa.me/'+d; };
+const ttLink = h => { h=String(h||'').trim(); if(!h) return ''; if(/^https?:/.test(h)) return h; return 'https://www.tiktok.com/@'+encodeURIComponent(h.replace(/^@/,'')); };
+const ytLink = h => { h=String(h||'').trim(); if(!h) return ''; if(/^https?:/.test(h)) return h; return 'https://www.youtube.com/@'+encodeURIComponent(h.replace(/^@/,'')); };
+const igHandle = h => String(h||'').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,'').replace(/[/?#].*$/,'').replace(/^@/,'').toLowerCase();
+const igDmLink = h => { h = igHandle(h); return h ? 'https://ig.me/m/'+encodeURIComponent(h) : 'https://www.instagram.com/direct/inbox/'; };
+const ago = t => { if(!t) return ''; const m = Math.round((Date.now()-t)/60000); if(m<1) return 'à l’instant'; if(m<60) return m+' min'; const h=Math.round(m/60); if(h<24) return h+' h'; const d=Math.round(h/24); return d<7 ? d+' j' : frDate(t); };
+const igLink = h => { h = String(h||'').trim().replace(/^@/,'').replace(/^https?:\/\/(www\.)?instagram\.com\//,'').replace(/\/.*$/,''); return h ? 'https://instagram.com/'+encodeURIComponent(h) : ''; };
+function dueClass(d){ if(!d) return ''; const t=today(); return d<t?'late':(d===t?'today':''); }
+function dueLabel(d){ if(!d) return ''; const t=today(); if(d<t) return 'En retard · '+frDate(d); if(d===t) return "Aujourd'hui"; if(d===addDays(1)) return 'Demain'; return frDate(d); }
+
+/* ---------- storage ---------- */
+const Store = (() => {
+  let idb = null;
+  const LS_KEY = 'klxtcrm_records', LS_META='klxtcrm_meta';
+  function open(){
+    return new Promise(res => {
+      try{
+        const r = indexedDB.open('klxt-crm', 1);
+        r.onupgradeneeded = () => { const db=r.result; db.createObjectStore('records',{keyPath:'id'}); db.createObjectStore('meta'); };
+        r.onsuccess = () => { idb = r.result; res(); };
+        r.onerror = () => res();
+      }catch(e){ res(); }
+    });
+  }
+  function tx(store, mode, fn){
+    return new Promise((res, rej) => { const t = idb.transaction(store, mode); const s = t.objectStore(store); const out = fn(s); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); });
+  }
+  return {
+    async init(){ await open(); },
+    get usingIDB(){ return !!idb; },
+    async all(){
+      if(idb){ return new Promise(res => { const out=[]; const t=idb.transaction('records'); t.objectStore('records').openCursor().onsuccess = e => { const c=e.target.result; if(c){ out.push(c.value); c.continue(); } else res(out); }; t.onerror=()=>res(out); }); }
+      try{ return JSON.parse(localStorage.getItem(LS_KEY)||'[]'); }catch(e){ return []; }
+    },
+    async putMany(list){
+      if(!list.length) return;
+      if(idb){ return tx('records','readwrite', s => { list.forEach(r => s.put(r)); }); }
+      try{ const map = new Map((JSON.parse(localStorage.getItem(LS_KEY)||'[]')).map(r=>[r.id,r])); list.forEach(r=>map.set(r.id,r)); localStorage.setItem(LS_KEY, JSON.stringify([...map.values()])); }catch(e){}
+    },
+    async clear(){
+      if(idb){ await tx('records','readwrite', s => s.clear()); await tx('meta','readwrite', s => s.clear()); }
+      try{ localStorage.removeItem(LS_KEY); localStorage.removeItem(LS_META); }catch(e){}
+    },
+    async getMeta(){
+      if(idb){ const v = await tx('meta','readonly', s => s.get('meta')); return v || {}; }
+      try{ return JSON.parse(localStorage.getItem(LS_META)||'{}'); }catch(e){ return {}; }
+    },
+    async setMeta(m){
+      if(idb){ return tx('meta','readwrite', s => s.put(m,'meta')); }
+      try{ localStorage.setItem(LS_META, JSON.stringify(m)); }catch(e){}
+    }
+  };
+})();
+
+/* ---------- data layer ---------- */
+const DB = { map:new Map(), meta:{} };
+const live = type => [...DB.map.values()].filter(r => r.type===type && !r.deleted);
+const get = id => { const r = DB.map.get(id); return r && !r.deleted ? r : null; };
+async function save(rec){
+  const r = {...rec, updatedAt: now(), _dirty: 1};
+  if(!r.createdAt) r.createdAt = r.updatedAt;
+  DB.map.set(r.id, r);
+  await Store.putMany([r]);
+  scheduleSync();
+  return r;
+}
+async function saveMany(list){
+  const out = list.map(rec => { const r={...rec, updatedAt:now(), _dirty:1}; if(!r.createdAt) r.createdAt=r.updatedAt; DB.map.set(r.id,r); return r; });
+  await Store.putMany(out); scheduleSync(); return out;
+}
+async function remove(id){ const r = DB.map.get(id); if(r) await save({...r, deleted:true}); }
+async function saveMeta(patch){ DB.meta = {...DB.meta, ...patch}; await Store.setMeta(DB.meta); }
+const settings = () => ({...DEFAULTS, ...(DB.meta.settings||{})});
+
+/* ---------- fusion des doublons (même nom d'artiste) ---------- */
+// même normalisation que le script (accents, casse, espaces et ponctuation ignorés)
+const normName = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9$]/g,'');
+const dupKey = c => { const k = normName(c.artist) || (!c.artist ? normName(c.name) : ''); return k.length>=2 ? k : ''; };
+function findDuplicateGroups(){
+  const groups = {};
+  live('contact').forEach(c => { const k = dupKey(c); if(k) (groups[k] = groups[k] || []).push(c); });
+  return Object.values(groups).filter(g => g.length > 1);
+}
+// règle stable (même résultat sur le Mac et le téléphone) : fiche HubSpot d'abord, puis la plus ancienne
+const keeperRank = (a,b) => (b.id.startsWith('hs-c-') - a.id.startsWith('hs-c-')) || ((a.createdAt||0)-(b.createdAt||0)) || (a.id<b.id?-1:1);
+// fusionne « others » dans « keep » : champs vides complétés, tags réunis, tout ce qui pointait vers les autres fiches suit
+function mergeChanges(keep0, others){
+  const keep = {...keep0}, changes = [], moved = new Map();
+  others.forEach(o => {
+    Object.keys(o).forEach(k => { if(['id','type','createdAt','updatedAt','deleted','_dirty','tags','mergedInto'].includes(k)) return; if((keep[k]===undefined||keep[k]===''||keep[k]===null) && o[k]!==undefined && o[k]!=='') keep[k] = o[k]; });
+    const tags = [keep.tags, o.tags].join(',').split(',').map(t=>t.trim()).filter(Boolean);
+    keep.tags = [...new Set(tags)].join(', ');
+    keep.kinds = [...new Set([...kindsOf(keep), ...kindsOf(o)])];
+    keep.createdAt = Math.min(keep.createdAt||Infinity, o.createdAt||Infinity);
+    moved.set(o.id, keep.id);
+    changes.push({...o, deleted:true, mergedInto:keep.id});
+  });
+  changes.push(keep);
+  [...DB.map.values()].forEach(r => { if(!r.deleted && r.contactId && moved.has(r.contactId)) changes.push({...r, contactId: moved.get(r.contactId)}); });
+  return {changes, moved};
+}
+async function mergeDuplicates({silent=false}={}){
+  const groups = findDuplicateGroups();
+  if(!groups.length){ if(!silent) toast('Aucun doublon trouvé'); return 0; }
+  const changes = [], moved = new Map();
+  groups.forEach(g => { g.sort(keeperRank); const r = mergeChanges(g[0], g.slice(1)); changes.push(...r.changes.filter(x=>x.type==='contact')); r.moved.forEach((v,k)=>moved.set(k,v)); });
+  // tout ce qui pointait vers une fiche fusionnée (deals, tâches, notes, DM, contrats…) suit la fiche gardée
+  [...DB.map.values()].forEach(r => { if(!r.deleted && r.contactId && moved.has(r.contactId)) changes.push({...r, contactId: moved.get(r.contactId)}); });
+  await saveMany(changes);
+  const n = moved.size;
+  toast(`${n} doublon${n>1?'s':''} fusionné${n>1?'s':''}`);
+  return n;
+}
+async function mergeTwo(keepId, otherId){
+  const keep = get(keepId), other = get(otherId); if(!keep || !other || keepId===otherId) return;
+  const {changes} = mergeChanges(keep, [other]);
+  await saveMany(changes);
+  await save({id:uid(), type:'note', contactId:keepId, body:`Fiche fusionnée : ${contactName(other)}${other.email?' · '+other.email:''}${other.phone?' · '+other.phone:''}`});
+  toast('Fiches fusionnées');
+}
+// fiches qui ressemblent à c (même email, téléphone, Instagram, ou nom proche) — proposées en premier
+function similarContacts(c){
+  const n = dupKey(c), em = (c.email||'').toLowerCase(), ph = String(c.phone||'').replace(/\D/g,'').slice(-9), ig = igHandle(c.instagram);
+  const nn = [normName(c.artist), normName(c.name)].filter(x=>x.length>=3);
+  return live('contact').filter(o => o.id!==c.id && (
+    (em && (o.email||'').toLowerCase()===em) || (ph.length===9 && String(o.phone||'').replace(/\D/g,'').slice(-9)===ph) || (ig && igHandle(o.instagram)===ig) ||
+    (n && dupKey(o)===n) || [normName(o.artist), normName(o.name)].some(x => x.length>=3 && nn.some(y => x.includes(y) || y.includes(x)))));
+}
+
+function contactName(c){ if(!c) return 'Contact supprimé'; return c.artist || c.name || (c.instagram ? '@'+igHandle(c.instagram) : '') || c.email || c.phone || 'Sans nom'; }
+const CONTACT_KINDS = ['Rappeur(euse)','Chanteur(euse)','Producteur(trice)','Beatmaker(euse)','Compositeur(trice)','Instrumentiste','Danseur','Manager','Programmateur','CEO/co-founder','Web designer','Graphiste','Caméraman','Photographe'];
+const kindsOf = c => Array.isArray(c.kinds) ? c.kinds : [];
+function contactSub(c){ const parts=[]; if(kindsOf(c).length) parts.push(kindsOf(c).join(', ')); if(c.artist && c.name) parts.push(c.name); const co=c.companyId&&get(c.companyId); if(co&&!co.deleted) parts.push(co.name); if(c.phone) parts.push(c.phone); else if(c.instagram) parts.push('@'+String(c.instagram).replace(/^@/,'')); else if(c.email) parts.push(c.email); return parts.join(' · '); }
+const dealsOf = cid => live('deal').filter(d => d.contactId===cid).sort((a,b)=>b.createdAt-a.createdAt);
+const pipelines = () => { const l = live('pipeline').filter(p=>Array.isArray(p.stages)&&p.stages.length).sort((a,b)=>(a.order||0)-(b.order||0)||(a.createdAt||0)-(b.createdAt||0)); return l.some(p=>p.id===MAIN_PIPE) ? l : [DEFAULT_PIPELINE, ...l]; };
+const pipeById = id => { const l = pipelines(); return l.find(p=>p.id===id) || l.find(p=>p.id===MAIN_PIPE) || l[0]; };
+const pipeOf = d => pipeById(d.pipelineId || MAIN_PIPE);
+const openStages = pl => pl.stages.filter(s=>!s.won&&!s.lost);
+const wonStage = pl => pl.stages.find(s=>s.won);
+const lostStage = pl => pl.stages.find(s=>s.lost);
+// étape d'un deal (si son étape a été supprimée : première étape en cours du pipeline)
+const stg = d => { const pl = pipeOf(d); return pl.stages.find(s=>s.id===d.stage) || openStages(pl)[0] || pl.stages[0]; };
+const isOpen = d => { const s = stg(d); return !s.won && !s.lost; };
+const stageLabel = d => (pipelines().length>1 ? pipeOf(d).name+' · ' : '') + stg(d).label;
+async function savePipe(pl){
+  const open = pl.stages.filter(s=>!s.won&&!s.lost), won = pl.stages.filter(s=>s.won).slice(0,1), lost = pl.stages.filter(s=>s.lost).slice(0,1);
+  return save({...pl, type:'pipeline', stages:[...open, ...won, ...lost]});
+}
+
+/* ---------- DM Instagram ---------- */
+// fiches « dm » écrites par le script (lecture seule côté app) + fiches « dmflag » écrites par l'app (traité / à répondre)
+const dmFlag = m => get('dmh-'+m.convId);
+const dmContact = m => (m.contactId && get(m.contactId)) || (m.username ? live('contact').find(c => igHandle(c.instagram)===m.username) : null);
+const dmWaiting = m => { const f = dmFlag(m); if(f && f.forceWaiting && (f.updatedAt||0) > (m.lastOut||0)) return true; return !!m.lastIn && m.lastIn > (m.lastOut||0) && m.lastIn > ((f && f.handledAt) || 0); };
+const dmTitle = m => { const c = dmContact(m); return c ? contactName(c) : (m.username ? '@'+m.username : 'Conversation Instagram'); };
+const dmsSorted = () => live('dm').sort((a,b)=>(b.lastAt||0)-(a.lastAt||0));
+const dmOfContact = cid => { const c = get(cid); const h = c && igHandle(c.instagram); return dmsSorted().find(m => m.contactId===cid || (h && m.username===h)); };
+function dmRow(m, extra=''){
+  const w = dmWaiting(m);
+  return `<div class="row" data-act="opendm" data-id="${m.id}">${w?'<i class="dot-new"></i>':''}<div class="av">${esc(initials(dmTitle(m).replace(/^@/,'')))}</div><div class="main"><div class="t">${esc(dmTitle(m))}</div><div class="s">${m.lastFromMe?'Toi : ':''}${esc(m.lastText||'')}</div></div><span class="pill ${w?'today':''}">${esc(ago(m.lastAt))}</span>${extra}</div>`;
+}
+
+/* ---------- sync with Apps Script ---------- */
+const Sync = { busy:false, timer:null, status:'off', msg:'' };
+function syncConfigured(){ const s=DB.meta.sync||{}; return !!(s.url && s.key); }
+function scheduleSync(delay=2500){ if(!syncConfigured()) return; clearTimeout(Sync.timer); Sync.timer = setTimeout(()=>syncNow(), delay); }
+async function api(payload){
+  const s = DB.meta.sync||{};
+  const r = await fetch(s.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...payload, key:s.key}), redirect:'follow'});
+  const txt = await r.text();
+  let j; try{ j = JSON.parse(txt); }catch(e){ throw new Error('Réponse illisible du script (vérifie l’URL et le déploiement).'); }
+  if(!j.ok) throw new Error(j.error || 'Erreur du script');
+  return j;
+}
+async function syncNow(manual=false){
+  if(!syncConfigured()){ if(manual) toast('Configure la synchro dans Réglages'); return; }
+  if(Sync.busy) return;
+  if(!navigator.onLine){ Sync.status='warn'; Sync.msg='Hors ligne — synchro à la reconnexion'; paintSync(); return; }
+  Sync.busy = true; Sync.status='warn'; Sync.msg='Synchro…'; paintSync();
+  try{
+    const dirty = [...DB.map.values()].filter(r => r._dirty).map(({_dirty, ...r}) => r);
+    const igForce = !!Sync.igForce; Sync.igForce = false;
+    const res = await api({action:'sync', since: DB.meta.lastServerTs||0, changes: dirty, igForce});
+    // mark pushed as clean (only if not modified meanwhile)
+    const cleaned = [];
+    dirty.forEach(d => { const cur = DB.map.get(d.id); if(cur && cur.updatedAt===d.updatedAt){ const c={...cur}; delete c._dirty; DB.map.set(c.id,c); cleaned.push(c); } });
+    // apply incoming (last-write-wins)
+    const incoming = [];
+    (res.records||[]).forEach(r => { const cur = DB.map.get(r.id); if(!cur || (!cur._dirty && (r.updatedAt||0) >= (cur.updatedAt||0)) || (cur._dirty && (r.updatedAt||0) > (cur.updatedAt||0))){ DB.map.set(r.id, r); incoming.push(r); } });
+    await Store.putMany([...cleaned, ...incoming]);
+    await saveMeta({lastServerTs: res.now, lastSyncAt: now(), ...(res.ig ? {ig: res.ig} : {})});
+    const newDm = incoming.filter(r => r.type==='dm' && !r.deleted && dmWaiting(r) && (r.lastIn||0) > (DB.meta.lastSeenDm||0));
+    if(newDm.length){ toast(`${newDm.length} DM à répondre`); await saveMeta({lastSeenDm: Math.max(...newDm.map(r=>r.lastIn||0))}); }
+    const newLeads = incoming.filter(r => r.type==='deal' && r.source==='site' && (r.createdAt||0) > (DB.meta.lastSeenSite||0));
+    if(newLeads.length){ toast(`${newLeads.length} nouvelle${newLeads.length>1?'s':''} demande${newLeads.length>1?'s':''} du site `); await saveMeta({lastSeenSite: now()}); }
+    Sync.status='ok'; Sync.msg='Synchronisé · '+frDateTime(now());
+    if(manual) toast('Synchronisé ✓');
+    if(incoming.some(r=>r.type==='contact')) await mergeDuplicates({silent:true});
+    if(incoming.length) refresh();
+  }catch(e){
+    Sync.status='bad'; Sync.msg='Échec synchro : '+e.message;
+    if(manual) toast(Sync.msg);
+  }finally{ Sync.busy=false; paintSync(); if(Sync.igForce || [...DB.map.values()].some(r => r._dirty && r.type==='dmout')) scheduleSync(1500); }
+}
+function paintSync(){
+  const el = $('#syncpill'); if(!el) return;
+  const dirty = [...DB.map.values()].filter(r=>r._dirty).length;
+  let cls = Sync.status, txt;
+  if(!syncConfigured()){ cls=''; txt='Local'; }
+  else if(Sync.busy) txt='Synchro…';
+  else if(!navigator.onLine){ cls='warn'; txt = dirty ? `Hors ligne · ${dirty} en attente` : 'Hors ligne'; }
+  else if(Sync.status==='bad') txt='Erreur synchro';
+  else txt = dirty ? `${dirty} en attente` : 'À jour';
+  el.innerHTML = `<i class="dot ${cls}"></i>${esc(txt)}`;
+  el.title = Sync.msg || '';
+}
+
+/* ---------- navigation ---------- */
+const IC = {mic:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',film:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg>',phone:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',keys:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M8 5v8M12 5v8M16 5v8M8 13v6M12 13v6M16 13v6"/></svg>',camera:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.5"/></svg>',spark:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>',bulb:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z"/></svg>',wip:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 109 9"/><path d="M12 7.5V12l3 2"/></svg>',check:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg>',clock:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',send:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',alert:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>',draft:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',gear:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',building:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a1 1 0 011-1h9a1 1 0 011 1v16M15 10h4a1 1 0 011 1v10M3 21h18M8 8h3M8 12h3M8 16h3"/></svg>',file:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',image:'<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>'};
+const noEmo = t => String(t??'').replace(/^(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{2712}\u{2714}-\u{27BF}\u{2B00}-\u{2BFF}\u{23F0}-\u{23FF}]\u{FE0F}?\s*)+/u,'');
+const ICONS = {
+  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  pipeline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>',
+  contacts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 010 8M22 21c0-3-2-5-4-5.6"/></svg>',
+  dm:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8.5 8.5 0 01-12.4 7.6L3 21l1.4-5.4A8.5 8.5 0 1121 12z"/><path d="M8 13l3-3 2.5 2L16 9.5"/></svg>',
+  posts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 16V8M8.5 11.5L12 8l3.5 3.5"/></svg>',
+  contracts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h3"/><path d="M15.5 17.5l1.2 1.2 2.3-2.4"/></svg>',
+  lives:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v4M8 22h8"/></svg>',
+  tasks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>'
+};
+const VIEWS = [['today',"Aujourd'hui"],['posts','Publier'],['pipeline','Pipeline'],['contacts','Contacts'],['lives','Lives'],['contracts','Contrats'],['tasks','Tâches'],['settings','Réglages']];
+const UI = { view:'today', ctKind:'', dmFilter:'wait', contactFilter:'all', contactKind:'', contactQuery:'', taskFilter:'open', sheets:[] };
+function go(v){ UI.view=v; try{ history.replaceState(null,'','#'+v); }catch(e){} render(); window.scrollTo(0,0); }
+function renderNav(){
+  const nWait = live('dm').filter(dmWaiting).length;
+  const html = VIEWS.map(([id,l]) => `<button class="${UI.view===id?'on':''}" data-go="${id}">${ICONS[id]}<span>${l}${id==='dm'&&nWait?` · ${nWait}`:''}</span></button>`).join('');
+  $('#bottomnav').innerHTML = html;
+  $('#sidenav').innerHTML = `<div class="brand"><img src="assets/logo-white.png" alt="KLXT"><span><b>KLXT</b>CRM</span></div>` + html + `<div class="ver">V${APP_VERSION}</div>`;
+}
+
+/* ---------- views ---------- */
+function topbar(title){ return `<header class="top"><h1>${esc(title)}</h1><div class="sync" id="syncpill" data-act="sync"></div></header>`; }
+function render(){
+  document.body.dataset.view = UI.view;
+  renderNav();
+  const m = $('#main');
+  const fn = {today:viewToday, posts:viewPosts, pipeline:viewPipeline, contacts:viewContacts, lives:viewLives, contracts:viewContracts, tasks:viewTasks, settings:viewSettings}[UI.view] || viewToday;
+  m.innerHTML = fn();
+  paintSync();
+  if(UI.view==='contacts'){ const s=$('#cq'); if(s && UI._focusSearch){ s.focus(); s.setSelectionRange(s.value.length,s.value.length); UI._focusSearch=false; } }
+  if(UI.view==='pipeline') bindDnD();
+}
+function refresh(){ render(); const top = UI.sheets[UI.sheets.length-1]; if(top && top.refresh) renderSheet(); }
+
+function dealRow(d, extra=''){
+  const c = get(d.contactId);
+  return `<div class="row" data-open-deal="${d.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(stageLabel(d))} · ${esc(euro(d.amount))}</div></div>${extra}</div>`;
+}
+function viewToday(){
+  const t = today();
+  const deals = live('deal');
+  const open = deals.filter(isOpen);
+  const won = deals.filter(d=>stg(d).won);
+  const closed = deals.filter(d=>!isOpen(d));
+  const cashed = won.reduce((s,d)=>s+(+d.amount||0),0) + open.filter(d=>d.depositPaid).reduce((s,d)=>s+(+d.deposit||0),0);
+  const weighted = open.reduce((s,d)=>s+(+d.amount||0)*(stg(d).p||0),0);
+  const conv = closed.length ? Math.round(won.length/closed.length*100) : 0;
+  const follow = open.filter(d => d.nextFollowUp && d.nextFollowUp<=t).sort((a,b)=>a.nextFollowUp.localeCompare(b.nextFollowUp));
+  const noFollow = open.filter(d => !d.nextFollowUp);
+  const tasks = live('task').filter(k=>!k.done && k.due && k.due<=t).sort((a,b)=>a.due.localeCompare(b.due));
+  const dmWait = dmsSorted().filter(dmWaiting);
+  const banner = !syncConfigured() ? `<div class="banner">Mode 100 % local. Branche ton script Apps Script dans <a href="#settings" data-go="settings">Réglages</a> pour recevoir les demandes du site et synchroniser téléphone ↔ ordi.</div>` : '';
+  return topbar("Aujourd'hui") + banner + `
+  <div class="stats">
+    <div class="stat"><b>${euro(cashed)}</b><span>Encaissé (soldes + acomptes)</span></div>
+    <div class="stat"><b>${euro(weighted)}</b><span>Pipeline pondéré</span></div>
+    <div class="stat"><b>${open.length}</b><span>Deals ouverts</span></div>
+    <div class="stat"><b>${conv}%</b><span>Conversion (${won.length}/${closed.length} clôturés)</span></div>
+  </div>
+  <div class="twocol"><div>
+  ${dmWait.length || DB.meta.ig?.connected ? `<div class="card"><h2>DM à répondre <span class="n">${dmWait.length}</span></h2>
+    ${dmWait.length ? dmWait.slice(0,8).map(m => dmRow(m) + `<div class="btns" style="margin:-2px 0 8px 46px"><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a><button class="btn s" data-act="dmdone" data-id="${m.id}">Traité ✓</button>${!dealsOf(dmContact(m)?.id).some(isOpen)?`<button class="btn s" data-act="dmdeal" data-id="${m.id}">+ Deal</button>`:''}</div>`).join('') + (dmWait.length>8?`<div class="empty"><a href="#dm" data-go="dm">Voir les ${dmWait.length}</a></div>`:'') : '<div class="empty">Tous tes DM ont une réponse </div>'}
+  </div>` : ''}
+  <div class="card"><h2>À relancer <span class="n">${follow.length}</span></h2>
+    ${follow.length ? follow.map(d => { const c=get(d.contactId); const wa=waLink(c?.phone); return dealRow(d, `<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`) + `<div class="btns" style="margin:-2px 0 8px 46px">${wa?`<a class="btn s" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn s" data-act="followed" data-id="${d.id}">Relancé ✓</button><button class="btn s" data-act="advance" data-id="${d.id}">Étape suivante →</button></div>`; }).join('') : '<div class="empty">Rien à relancer aujourd’hui </div>'}
+    ${noFollow.length ? `<div class="empty" style="margin-top:6px">${noFollow.length} deal${noFollow.length>1?'s':''} ouvert${noFollow.length>1?'s':''} sans date de relance.</div>`:''}
+  </div>
+  </div><div>
+  <div class="card"><h2>Tâches du jour <span class="n">${tasks.length}</span></h2>
+    ${tasks.length ? tasks.map(taskRow).join('') : '<div class="empty">Aucune tâche en retard.</div>'}
+  </div></div></div>
+  <button class="fab" data-act="quickadd" aria-label="Ajouter">+</button>`;
+}
+
+function viewDm(){
+  const all = dmsSorted();
+  const withOpen = new Set(live('deal').filter(isOpen).map(d=>d.contactId));
+  let list = all;
+  if(UI.dmFilter==='wait') list = all.filter(dmWaiting);
+  if(UI.dmFilter==='nodeal') list = all.filter(m => { const c=dmContact(m); return !c || !withOpen.has(c.id); });
+  if(UI.dmFilter==='deal') list = all.filter(m => { const c=dmContact(m); return c && withOpen.has(c.id); });
+  const ig = DB.meta.ig || {};
+  const f = (id,l) => `<span class="chip ${UI.dmFilter===id?'on':''}" data-act="dmfilter" data-v="${id}">${l}</span>`;
+  const status = !ig.connected
+    ? `<div class="banner">${all.length ? 'Instagram n’est plus branché sur ton script.' : 'Tes DM Instagram ne sont pas encore branchés.'} Suis l’étape 6 du guide (LISEZMOI) : app Meta → token → <code>igConnect</code>. Ensuite tes conversations arrivent ici toutes seules.</div>`
+    : (ig.error ? `<div class="banner" style="border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08);color:#ffd0d5">${esc(ig.error)}</div>` : '');
+  return topbar('DM Instagram') + status + `
+  <div class="chips">${f('wait','À répondre · '+all.filter(dmWaiting).length)}${f('all','Toutes')}${f('nodeal','Sans deal en cours')}${f('deal','Deal en cours')}</div>
+  ${UI.dmFilter==='wait' && list.length>1 ? `<div class="btns" style="margin-bottom:8px"><button class="btn s" data-act="dmalldone">✓ Tout marquer comme traité</button></div>` : ''}
+  <div class="card">${list.map(m=>dmRow(m, UI.dmFilter==='wait' ? `<button class="btn s" data-act="dmdone" data-id="${m.id}" title="Traité" style="margin-left:6px">✓</button>` : '')).join('') || `<div class="empty">${UI.dmFilter==='wait' ? 'Rien en attente ' : 'Aucune conversation.'}</div>`}</div>
+  ${ig.connected ? `<div class="btns"><button class="btn s" data-act="dmrefresh">Rafraîchir les DM</button><span class="empty">${ig.lastOk ? 'Dernière lecture : '+esc(frDateTime(ig.lastOk)) : ''}</span></div>` : ''}`;
+}
+
+function viewPipeline(){
+  const pls = pipelines();
+  const pl = pipeById(UI.pipeId || DB.meta.pipeView); UI.pipeId = pl.id;
+  const deals = live('deal').filter(d=>pipeOf(d).id===pl.id);
+  const showClosed = !!UI.showClosed;
+  const stages = showClosed ? pl.stages : openStages(pl);
+  return topbar('Pipeline') + `
+  <div class="chips">${pls.map(p=>`<span class="chip ${p.id===pl.id?'on':''}" data-act="pipesel" data-v="${p.id}">${esc(p.name)}</span>`).join('')}<span class="chip" data-act="pipenew">+ Pipeline</span></div>
+  <div class="chips"><span class="chip ${!showClosed?'on':''}" data-act="closed" data-v="0">En cours</span><span class="chip ${showClosed?'on':''}" data-act="closed" data-v="1">Tout afficher</span><span class="chip" data-act="pipeedit" data-id="${pl.id}">Modifier les étapes</span></div>
+  <div class="board">${stages.map(s => { const list = deals.filter(d=>stg(d).id===s.id).sort((a,b)=>(a.nextFollowUp||'9').localeCompare(b.nextFollowUp||'9')); const sum=list.reduce((x,d)=>x+(+d.amount||0),0);
+    return `<div class="col" data-stage="${s.id}"><h3><span>${esc(s.label)}</span><small>${list.length} · ${euro(sum)}</small></h3><div class="list">${list.map(d => { const c=get(d.contactId); return `<div class="deal" draggable="true" data-open-deal="${d.id}" data-id="${d.id}"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(d.title||'Prod')}</div><div class="b"><span class="amt">${euro(d.amount)}</span>${d.nextFollowUp&&isOpen(d)?`<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`:''}${d.depositPaid?'<span class="pill ok">Acompte ✓</span>':''}</div></div>`; }).join('') || '<div class="empty">—</div>'}</div></div>`; }).join('')}</div>
+  <button class="fab" data-act="newdeal" data-pid="${pl.id}" aria-label="Nouveau deal">+</button>`;
+}
+function bindDnD(){
+  document.querySelectorAll('.deal[draggable]').forEach(el => el.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', el.dataset.id); }));
+  document.querySelectorAll('.col').forEach(col => {
+    col.addEventListener('dragover', e => { e.preventDefault(); col.classList.add('over'); });
+    col.addEventListener('dragleave', () => col.classList.remove('over'));
+    col.addEventListener('drop', async e => { e.preventDefault(); col.classList.remove('over'); const id=e.dataTransfer.getData('text/plain'); const d=get(id); if(d && d.stage!==col.dataset.stage){ await setStage(d, col.dataset.stage); } });
+  });
+}
+
+function viewContacts(){
+  const q = UI.contactQuery.trim().toLowerCase();
+  const deals = live('deal');
+  const withDeal = new Set(deals.map(d=>d.contactId));
+  const clients = new Set(deals.filter(d=>stg(d).won).map(d=>d.contactId));
+  const openSet = new Set(deals.filter(isOpen).map(d=>d.contactId));
+  const hasMail = c => /\S+@\S+\.\S+/.test(c.email||'');
+  // Contacts = les fiches avec un e-mail ; les personnes venues seulement des DM n'apparaissent que si on les cherche
+  let list = live('contact').filter(c => hasMail(c) || (q && c.instagram));
+  if(UI.contactFilter==='nodeal') list = list.filter(c=>!withDeal.has(c.id));
+  if(UI.contactFilter==='open') list = list.filter(c=>openSet.has(c.id));
+  if(UI.contactFilter==='clients') list = list.filter(c=>clients.has(c.id));
+  if(UI.contactFilter==='lives') list = list.filter(c=>/\bSLJ\b/i.test(c.tags||'') || c.source==='live');
+  if(UI.contactKind) list = list.filter(c=>kindsOf(c).includes(UI.contactKind));
+  if(q) list = list.filter(c => [c.name,c.artist,c.email,c.phone,c.instagram,c.tiktok,c.youtube,c.tags,kindsOf(c).join(' '),c.city,c.style].join(' ').toLowerCase().includes(q));
+  if(UI.contactFilter==='companies'){
+    let cos = live('company'); if(q) cos = cos.filter(o => [o.name,o.city,o.description,o.website,o.instagram].join(' ').toLowerCase().includes(q));
+    cos.sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr',{sensitivity:'base'}));
+    const nb = id => live('contact').filter(c=>c.companyId===id).length;
+    const f0 = (id,l) => `<span class="chip ${UI.contactFilter===id?'on':''}" data-act="cfilter" data-v="${id}">${l}</span>`;
+    return topbar('Contacts') + `
+  <input type="search" class="search" id="cq" placeholder="Rechercher une entreprise…" value="${esc(UI.contactQuery)}">
+  <div class="chips">${f0('all','Tous')}${f0('lives','Lives SLJ')}${f0('open','Deal en cours')}${f0('nodeal','Sans deal')}${f0('clients','Clients')}${f0('companies','Entreprises')}</div>
+  <div class="card"><h2>${cos.length} entreprise${cos.length>1?'s':''}</h2>
+  ${cos.map(o => `<div class="row" data-act="opencompany" data-id="${o.id}"><div class="av">${IC.building}</div><div class="main"><div class="t">${esc(o.name)}</div><div class="s">${esc([o.kind,o.city,nb(o.id)+' contact'+(nb(o.id)>1?'s':'')].filter(Boolean).join(' · '))}</div></div></div>`).join('') || '<div class="empty">Aucune entreprise.</div>'}
+  </div>
+  <button class="fab" data-act="newcompany" aria-label="Nouvelle entreprise">+</button>`;
+  }
+  list.sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr',{sensitivity:'base'}));
+  const f = (id,l) => `<span class="chip ${UI.contactFilter===id?'on':''}" data-act="cfilter" data-v="${id}">${l}</span>`;
+  return topbar('Contacts') + `
+  <input type="search" class="search" id="cq" placeholder="Rechercher (nom, tél., Insta…)" value="${esc(UI.contactQuery)}">
+  <div class="chips">${f('all','Tous')}${f('lives','Lives SLJ')}${f('open','Deal en cours')}${f('nodeal','Sans deal')}${f('clients','Clients')}${f('companies','Entreprises')}</div>
+  <select id="ckind" style="margin:0 0 10px;max-width:260px"><option value="">Tous les types de contact</option>${CONTACT_KINDS.map(k=>`<option ${UI.contactKind===k?'selected':''}>${esc(k)}</option>`).join('')}</select>
+  <div class="card"><h2>${list.length} contact${list.length>1?'s':''}</h2>
+  ${list.map(c => `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(contactSub(c))}</div></div>${clients.has(c.id)?'<span class="pill ok">Client</span>':(openSet.has(c.id)?'<span class="pill today">En cours</span>':'')}</div>`).join('') || '<div class="empty">Aucun contact.</div>'}
+  </div>
+  <button class="fab" data-act="newcontact" aria-label="Nouveau contact">+</button>`;
+}
+
+function taskRow(k){
+  const c = k.contactId ? get(k.contactId) : null;
+  return `<div class="row"><label class="chk" style="padding:0"><input type="checkbox" data-act="toggletask" data-id="${k.id}" ${k.done?'checked':''}></label><div class="main" data-open-task="${k.id}"><div class="t" style="${k.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(k.title)}</div><div class="s">${c?esc(contactName(c)):''}</div></div>${k.due&&!k.done?`<span class="pill ${dueClass(k.due)}">${esc(dueLabel(k.due))}</span>`:''}</div>`;
+}
+/* ---------- Publier sur Instagram ---------- */
+const POST_ST = {draft:[IC.draft,'Brouillon'], queued:[IC.clock,'En attente'], processing:[IC.gear,'Instagram traite…'], published:[IC.check,'Publié'], error:[IC.alert,'Erreur']};
+const postSt = p => { const st = p.status||'draft'; if(st==='queued' && p.scheduledAt > now()+60e3) return [IC.clock,'Programmé le '+frDateTime(p.scheduledAt)]; return POST_ST[st] || POST_ST.draft; };
+const isVid = m => /^video\//.test(m||'');
+const fmtSize = n => n>=1048576 ? (n/1048576).toFixed(n>=10485760?0:1)+' Mo' : Math.max(1,Math.round((n||0)/1024))+' Ko';
+const dtLocal = t => { const d = new Date(t); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); };
+const handles = s => String(s||'').split(/[\s,;]+/).map(igHandle).filter(Boolean);
+UI.previews = {}; UI.thumbs = {};
+function postRow(p){
+  const [ic, lab] = postSt(p); const c = p.contactId && get(p.contactId);
+  const th = UI.previews[p.mediaId] && !isVid(p.mediaMime) ? `<img src="${UI.previews[p.mediaId]}">` : (UI.thumbs[p.mediaId] ? `<img src="${UI.thumbs[p.mediaId]}">` : (isVid(p.mediaMime)?IC.film:IC.image));
+  return `<div class="row" data-act="openpost" data-id="${p.id}"><div class="av" style="border-radius:10px;overflow:hidden">${th}</div><div class="main"><div class="t">${esc(String(p.caption||'').split('\n')[0] || p.mediaName || 'Post sans légende')}</div><div class="s">${ic} ${esc(lab)}${c?' · '+esc(contactName(c)):''}${p.status==='error'?' · '+esc(p.error||''):''}</div></div>${p.permalink?`<a class="btn s" href="${esc(p.permalink)}" target="_blank" rel="noopener">Voir ↗</a>`:''}</div>`;
+}
+function viewPosts(){
+  const all = live('post').sort((a,b)=>(b.publishedAt||b.scheduledAt||b.updatedAt||0)-(a.publishedAt||a.scheduledAt||a.updatedAt||0));
+  const g = (title, f, sortAsc) => { let l = all.filter(f); if(sortAsc) l = l.sort((a,b)=>(a.scheduledAt||0)-(b.scheduledAt||0)); return l.length ? `<div class="card"><h2>${title} <span class="n">${l.length}</span></h2>${l.map(postRow).join('')}</div>` : ''; };
+  const body = g('À publier', p=>['queued','processing'].includes(p.status), true) + g('Erreurs', p=>p.status==='error') + g('Brouillons', p=>!p.status||p.status==='draft') + g('Publiés', p=>p.status==='published');
+  return topbar('Publier') + `
+  <div class="drop" data-act="newpost" id="dropmain"><b>＋</b>Glisse une vidéo ou une photo ici, ou clique pour créer un post Instagram</div>
+  <div class="btns" style="margin:10px 0 14px"><button class="btn" data-act="medialib">Mes médias</button></div>
+  ${body || '<div class="empty">Aucun post pour l’instant.</div>'}`;
+}
+function sheetPost(top){
+  if(!top.d){ const o = top.id ? get(top.id) : null; if(top.id && !o) return null; top.d = o ? {...o} : {shareToFeed:true, when:'now', trial:'', ...(top.prefill||{})}; }
+  const d = top.d, locked = ['processing','published'].includes(d.status);
+  const c = d.contactId && get(d.contactId);
+  const contacts = live('contact').sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  const places = live('place').sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr'));
+  const up = UI.upload && UI.upload.sheet===top ? UI.upload : null;
+  const vid = d.mediaId ? isVid(d.mediaMime) : true;
+  const prev = d.mediaId && UI.previews[d.mediaId];
+  const thumb = prev ? (vid ? `<video src="${prev}" muted playsinline preload="metadata"></video>` : `<img src="${prev}">`) : (UI.thumbs[d.mediaId] ? `<img src="${UI.thumbs[d.mediaId]}">` : (vid?IC.film:IC.image));
+  const sugg = [...new Set([c && igHandle(c.instagram), ...live('contact').filter(x=>x.id!==d.contactId && false).map(x=>igHandle(x.instagram))].filter(Boolean))];
+  const st = d.id ? postSt(d) : null;
+  const media = d.mediaId
+    ? `<div class="mediasel"><div class="th">${thumb}</div><div class="main" style="min-width:0"><div class="t" style="font-weight:600;overflow:hidden;text-overflow:ellipsis">${esc(d.mediaName||'Média')}</div><div class="s" style="color:var(--muted);font-size:12px">${vid?'Reel':'Photo'} · ${fmtSize(d.mediaSize)}</div>${locked?'':`<div class="btns" style="margin-top:8px"><button class="btn s" type="button" data-act="pickfile">Changer</button><button class="btn s" type="button" data-act="medialib">Mes médias</button></div>`}</div></div>`
+    : up ? `<div class="opt"><b>Envoi de « ${esc(up.name)} »…</b><div class="upbar"><i id="upbar" style="width:${up.pct||0}%"></i></div><div class="empty" id="uptxt">${up.err?''+esc(up.err):(up.pct||0)+' %'}</div></div>`
+    : `<div class="drop" data-act="pickfile" id="droppost"><b>＋</b>Glisse ta vidéo ou ta photo ici<br>ou clique pour la choisir</div><div class="btns" style="margin-top:8px"><button class="btn s" type="button" data-act="medialib">Choisir dans mes médias</button></div>`;
+  return sheetHead(d.id ? 'Post Instagram' : 'Nouveau post Instagram') + `
+  ${st?`<div class="s" style="color:var(--muted);margin:-6px 0 12px">${st[0]} ${esc(st[1])}${d.permalink?` · <a href="${esc(d.permalink)}" target="_blank" rel="noopener">Voir sur Instagram ↗</a>`:''}</div>`:''}
+  ${d.status==='error'?`<div class="banner" style="background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.35);color:#ffd0d5">${esc(d.error||'Erreur')}</div>`:''}
+  ${d.status==='processing'?`<div class="banner">Instagram reçoit et traite la vidéo (1 à 5 min). Le statut se met à jour tout seul.</div>`:''}
+  <form id="postform" data-id="${esc(d.id||'')}">
+    ${media}
+    <fieldset ${locked?'disabled':''} style="border:0;padding:0;margin:12px 0 0">
+    <label class="f"><span>Légende <small id="capn" style="float:right">${String(d.caption||'').length} / 2200</small></span><textarea name="caption" maxlength="2200" style="min-height:110px" placeholder="Ta légende, tes #hashtags, tes @mentions…">${esc(d.caption||'')}</textarea></label>
+    <label class="f"><span>Lier à un contact (optionnel)</span><select name="contactId"><option value="">—</option>${contacts.map(x=>`<option value="${x.id}" ${x.id===d.contactId?'selected':''}>${esc(contactName(x))}</option>`).join('')}</select></label>
+    ${vid ? `<div class="opt"><b>Reel</b>
+      <label class="f"><span>Reel d’essai (montré d’abord à des non-abonnés)</span><select name="trial"><option value="" ${!d.trial?'selected':''}>Non, Reel normal</option><option value="manual" ${d.trial==='manual'?'selected':''}>Oui, je décide ensuite de le partager à mes abonnés</option><option value="auto" ${d.trial==='auto'?'selected':''}>Oui, partagé tout seul s’il marche bien</option></select></label>
+      <label class="f"><span>Nom de l’audio d’origine (au lieu de « Audio original »)</span><input type="text" name="audioName" maxlength="100" value="${esc(d.audioName||'')}" placeholder="ex. KLXT – Nuit (prod)"></label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" name="shareToFeed" ${d.shareToFeed!==false?'checked':''} style="width:auto"> Afficher aussi dans le fil (grille du profil)</label>
+      <div class="empty" style="margin-top:6px">Le nom de l’audio ne peut être choisi qu’une fois.</div></div>` : ''}
+    <div class="opt"><b>Personnes</b>
+      <label class="f"><span>Collaboration (jusqu’à 3 comptes : le post apparaît aussi sur leur profil s’ils acceptent)</span><input type="text" name="collaborators" autocapitalize="off" value="${esc(d.collaborators||'')}" placeholder="@artiste @autre"></label>
+      ${sugg.length?`<div class="suggest">${sugg.map(h=>`<span class="chip" data-act="addcollab" data-v="${esc(h)}">＋ @${esc(h)} en collab</span><span class="chip" data-act="addtag" data-v="${esc(h)}">＋ identifier @${esc(h)}</span>`).join('')}</div>`:''}
+      <label class="f"><span>Identifier des personnes</span><input type="text" name="userTags" autocapitalize="off" value="${esc(d.userTags||'')}" placeholder="@pseudo1 @pseudo2"></label></div>
+    <div class="opt"><b>Lieu</b>
+      <select name="locationId"><option value="">Aucun lieu</option>${places.map(x=>`<option value="${esc(x.fbId)}" ${x.fbId===d.locationId?'selected':''}>${esc(x.name)}</option>`).join('')}<option value="__new">＋ Ajouter un lieu…</option></select></div>
+    <div class="opt"><b>Quand</b>
+      <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="radio" name="when" value="now" ${d.when!=='later'?'checked':''} style="width:auto"> Maintenant</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="when" value="later" ${d.when==='later'?'checked':''} style="width:auto"> Programmer le</label>
+      ${d.when==='later'?`<input type="datetime-local" name="at" value="${esc(d.at || dtLocal(d.scheduledAt || now()+3600e3))}" style="margin-top:8px">`:''}</div>
+    </fieldset>
+    <div class="btns" style="margin-top:4px">
+      ${locked ? '' : `<button class="btn p" type="submit" name="go" value="publish">${d.when==='later'?'Programmer':'Publier maintenant'}</button><button class="btn" type="submit" name="go" value="draft">Enregistrer en brouillon</button>`}
+      ${d.id && d.status==='queued' ? `<button class="btn" type="button" data-act="postcancel" data-id="${d.id}">Annuler la programmation</button>`:''}
+      ${d.id && d.status!=='processing' ? `<button class="btn d" type="button" data-act="delpost" data-id="${d.id}">Supprimer</button>`:''}
+    </div>
+    <div class="empty" style="margin-top:8px">La vidéo est envoyée dans ton dossier Drive « KLXT CRM – Médias », puis à Instagram. La publication prend 1 à 5 min.</div>
+  </form>`;
+}
+function sheetMedia(top){
+  if(!UI.media || (!UI.media.loading && now()-UI.media.at > 60e3)) loadMedia();
+  const m = UI.media || {};
+  return sheetHead('Mes médias') + `
+  <div class="drop" data-act="pickfile" id="dropmedia" style="padding:14px"><b style="font-size:22px">＋</b>Glisse ou choisis un fichier à envoyer</div>
+  ${m.folderUrl?`<div class="empty" style="margin:8px 0"><a href="${esc(m.folderUrl)}" target="_blank" rel="noopener">Ouvrir le dossier dans Google Drive ↗</a></div>`:''}
+  ${m.loading && !m.files ? '<div class="empty">Chargement du dossier Drive…</div>' : m.error ? `<div class="empty">${esc(m.error)}</div>` :
+    `<div class="mgrid" style="margin-top:10px">${(m.files||[]).map(f => `<div class="mcard" data-act="pickmedia" data-id="${f.id}"><div class="th">${UI.thumbs[f.id]?`<img src="${UI.thumbs[f.id]}">`:(isVid(f.mime)?IC.film:IC.image)}</div><div class="n">${esc(f.name)}</div><div class="s">${isVid(f.mime)?'Vidéo':'Photo'} · ${fmtSize(f.size)} · ${esc(frDate(new Date(f.createdAt).toISOString()))}</div></div>`).join('') || '<div class="empty">Le dossier est vide.</div>'}</div>`}`;
+}
+async function loadMedia(){
+  UI.media = {...(UI.media||{}), loading:true};
+  try{ const r = await api({action:'mediaList'}); UI.media = {files:r.files, folderUrl:r.folderUrl, at:now()}; }
+  catch(err){ UI.media = {error: /Action inconnue/.test(err.message) ? 'Mets à jour le script Apps Script (nouvelle version) pour utiliser la médiathèque.' : err.message, at:now()}; }
+  if(UI.sheets.at(-1)?.kind==='media') renderSheet();
+  const need = (UI.media.files||[]).filter(f=>!(f.id in UI.thumbs)).slice(0,12).map(f=>f.id);
+  if(need.length){ try{ const t = await api({action:'mediaThumbs', ids:need}); need.forEach(id => { UI.thumbs[id] = t.thumbs[id]||''; }); }catch(e){ need.forEach(id=>{ UI.thumbs[id]=''; }); } if(UI.sheets.at(-1)?.kind==='media') renderSheet(); }
+}
+function sheetPlace(){
+  return sheetHead('Ajouter un lieu') + `
+  <form id="placeform">
+    <label class="f"><span>Nom affiché dans le CRM</span><input type="text" name="name" placeholder="ex. Le Lieu Unique – Nantes" autofocus required></label>
+    <label class="f"><span>ID ou lien de la page Facebook du lieu</span><input type="text" name="fb" autocapitalize="off" placeholder="ex. 108105505885543" required></label>
+    <div class="empty" style="margin-bottom:10px">Instagram n’accepte que les lieux qui ont une page Facebook. Sur Facebook, ouvre la page du lieu → <b>À propos</b> → <b>Transparence de la Page</b> : tu y trouves l’<b>ID de la Page</b> (une suite de chiffres). Un lien du type facebook.com/profile.php?id=… marche aussi.</div>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button></div>
+  </form>`;
+}
+const postComposer = () => UI.sheets.slice().reverse().find(t=>t.kind==='post');
+async function uploadFile(file){
+  if(!file) return;
+  if(!/^(video|image)\//.test(file.type)) return toast('Choisis une vidéo ou une photo');
+  if(file.size > 1024*1048576) return toast('Fichier trop lourd (1 Go max)');
+  if(!syncConfigured()) return toast('Configure la synchro dans Réglages');
+  if(!navigator.onLine) return toast('Il faut être connecté pour envoyer un média');
+  let top = postComposer();
+  if(!top){ openSheet('post',{}); top = postComposer(); sheetPost(top); }
+  else { while(UI.sheets.at(-1)!==top) UI.sheets.pop(); }
+  const d = top.d; d.mediaId = ''; const up = UI.upload = {sheet:top, name:file.name, pct:0};
+  renderSheet();
+  const paint = () => { const b=$('#upbar'), t=$('#uptxt'); if(b) b.style.width=up.pct+'%'; if(t) t.textContent = up.err ? ''+up.err : up.pct+' %'; };
+  try{
+    const st = await api({action:'mediaStart', name:file.name, mime:file.type, size:file.size});
+    const CH = 4*1024*1024; let res;
+    for(let off=0; off<file.size; off+=CH){
+      const blob = file.slice(off, Math.min(file.size, off+CH));
+      const data = await new Promise((ok,ko)=>{ const r=new FileReader(); r.onload=()=>ok(String(r.result).split(',')[1]||''); r.onerror=ko; r.readAsDataURL(blob); });
+      let tries = 0;
+      for(;;){ try{ res = await api({action:'mediaChunk', uploadId:st.uploadId, offset:off, data}); break; }catch(err){ if(++tries>=3) throw err; await new Promise(r=>setTimeout(r,1500*tries)); } }
+      up.pct = Math.round(Math.min(file.size, off+CH)/file.size*100); paint();
+    }
+    if(!res || !res.done) throw new Error('Envoi incomplet');
+    const f = res.file; UI.previews[f.id] = URL.createObjectURL(file);
+    Object.assign(d, {mediaId:f.id, mediaName:f.name, mediaMime:f.mime||file.type, mediaSize:f.size||file.size});
+    if(UI.media && UI.media.files) UI.media.files.unshift(f);
+    UI.upload = null; if(UI.sheets.includes(top)) renderSheet(); toast('✓ Média envoyé dans Drive');
+  }catch(err){
+    up.err = /Action inconnue/.test(err.message) ? 'Mets à jour le script Apps Script (nouvelle version) pour envoyer des médias.' : err.message; paint();
+    setTimeout(()=>{ if(UI.upload===up){ UI.upload=null; if(UI.sheets.includes(top)) renderSheet(); } }, 6000);
+  }
+}
+function readPostForm(){
+  const f = $('#postform'); const top = postComposer(); if(!f || !top) return;
+  const d = top.d; const fd = new FormData(f);
+  ['caption','collaborators','userTags','audioName','trial','contactId','at'].forEach(k => { if(fd.has(k)) d[k] = fd.get(k); });
+  if(f.elements.shareToFeed) d.shareToFeed = f.elements.shareToFeed.checked;
+  if(fd.has('when')) d.when = fd.get('when');
+  if(fd.has('locationId') && fd.get('locationId')!=='__new') d.locationId = fd.get('locationId');
+}
+
+function viewTasks(){
+  let list = live('task');
+  if(UI.taskFilter==='open') list = list.filter(k=>!k.done);
+  if(UI.taskFilter==='done') list = list.filter(k=>k.done);
+  list.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const f = (id,l) => `<span class="chip ${UI.taskFilter===id?'on':''}" data-act="tfilter" data-v="${id}">${l}</span>`;
+  return topbar('Tâches') + `<div class="chips">${f('open','À faire')}${f('done','Faites')}${f('all','Toutes')}</div>
+  <div class="card">${list.map(taskRow).join('') || '<div class="empty">Aucune tâche.</div>'}</div>
+  <button class="fab" data-act="newtask" aria-label="Nouvelle tâche">+</button>`;
+}
+
+function viewSettings(){
+  const s = DB.meta.sync||{}; const st = settings();
+  const counts = ['contact','deal','task','note','company'].map(t=>live(t).length);
+  return topbar('Réglages') + `
+  <div class="card"><h2>Synchronisation Apps Script</h2>
+    <p class="empty" style="margin-top:0">Colle l’URL de déploiement de ton script (…/exec) et la clé secrète définie dedans. Sans ça, l’app fonctionne en local uniquement.</p>
+    <form id="syncform">
+      <label class="f"><span>URL du script</span><input type="url" name="url" value="${esc(s.url||'')}" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label class="f"><span>Clé secrète</span><input type="password" name="key" value="${esc(s.key||'')}" autocomplete="off"></label>
+      <div class="btns"><button class="btn p" type="submit">Enregistrer & tester</button><button class="btn" type="button" data-act="syncfull">Resynchroniser tout</button></div>
+    </form>
+    <p class="empty">${esc(Sync.msg || (DB.meta.lastSyncAt ? 'Dernière synchro : '+frDateTime(DB.meta.lastSyncAt) : 'Jamais synchronisé'))}</p>
+  </div>
+  <div class="card"><h2>DM Instagram</h2>
+    ${(() => { const ig = DB.meta.ig||{}; if(!ig.connected) return `<p class="empty" style="margin:0">Pas encore branché. Suis l’étape 6 du guide (app Meta, token, puis <code>igConnect</code> dans le script). L’historique des DM apparaît ensuite sur chaque fiche contact.</p>`;
+      return `<p class="empty" style="margin:0">Branché sur <b>@${esc(ig.username)}</b>${ig.lastOk?' · dernière lecture '+esc(frDateTime(ig.lastOk)):''}${ig.expires?' · token renouvelé automatiquement (expire le '+esc(frDate(ig.expires))+' si le script ne tourne plus)':''}</p>${ig.error?`<p class="empty" style="color:var(--bad)">${esc(ig.error)}</p>`:''}<div class="btns" style="margin-top:8px"><button class="btn s" data-act="dmrefresh">Rafraîchir les DM</button></div>`; })()}
+  </div>
+  <div class="card"><h2>Types de contrats</h2>
+    ${ctypes(true).map(t=>`<div class="row" data-act="editctype" data-id="${esc(t.id)}"><div class="av">${IC.file}</div><div class="main"><div class="t">${esc(t.name)}${t.off?' <span class="pill">masqué</span>':''}</div><div class="s">Onglet « ${esc(t.tab||'')} »${t.folderId?' · dossier Portant relié':' · <b>dossier Portant à relier</b>'}${t.note?' · '+esc(t.note):''}</div></div></div>`).join('')}
+    <button class="btn s" data-act="newctype" style="margin-top:8px">+ Ajouter un type de contrat</button>
+  </div>
+  <div class="card"><h2>Tarifs par défaut</h2>
+    <form id="prefsform"><div class="grid2">
+      <label class="f"><span>Prix d’une prod (€)</span><input type="number" name="price" value="${esc(st.price)}"></label>
+      <label class="f"><span>Acompte (€)</span><input type="number" name="deposit" value="${esc(st.deposit)}"></label>
+    </div><button class="btn" type="submit">Enregistrer</button></form>
+  </div>
+  <div class="card"><h2>Données</h2>
+    <p class="empty" style="margin-top:0">${counts[0]} contacts · ${counts[1]} deals · ${counts[2]} tâches · ${counts[3]} notes · ${counts[4]} entreprises — stockage ${Store.usingIDB?'IndexedDB':'localStorage'}</p>
+    <div class="btns">
+      <button class="btn" data-act="export">Exporter (JSON)</button>
+      <button class="btn" data-act="import">Importer un fichier</button>
+      <button class="btn" data-act="mergedups">Fusionner les doublons${(()=>{const n=findDuplicateGroups().reduce((a,g)=>a+g.length-1,0);return n?` (${n})`:"";})()}</button>
+      <button class="btn d" data-act="wipe">Tout effacer sur cet appareil</button>
+    </div>
+    <p class="empty">L’import accepte une sauvegarde de l’app (.json) ou un export de contacts HubSpot (.csv). Les fiches avec le même nom d’artiste sont fusionnées automatiquement (deals, tâches, notes et DM rattachés à la fiche gardée).</p>
+  </div>
+  <div class="card"><h2>Installer l’app</h2>
+    <p class="empty" style="margin:0">iPhone : Safari → Partager → « Sur l’écran d’accueil ». Android/Chrome : menu ⋮ → « Installer l’application ». Ordinateur : icône d’installation dans la barre d’adresse de Chrome/Edge.</p>
+    <p class="empty">Version ${APP_VERSION}</p>
+  </div>`;
+}
+
+/* ---------- sheets (modals) ---------- */
+function openSheet(kind, opts={}){ UI.sheets.push({kind, ...opts, refresh:true}); renderSheet(); }
+function closeSheet(){ UI.sheets.pop(); renderSheet(); render(); }
+function renderSheet(){
+  const top = UI.sheets[UI.sheets.length-1];
+  const host = $('#sheets');
+  if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
+  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctSend:sheetCtSend, live:sheetLive, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
+  const body = fn(top);
+  if(body==null){ UI.sheets.pop(); return renderSheet(); }
+  host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet${top.kind==='contact'?' wide':''}" role="dialog"><div class="grab"></div>${body}</div></div>`;
+  document.body.style.overflow='hidden';
+  const af = host.querySelector('[autofocus]'); if(af && matchMedia('(min-width:900px)').matches) af.focus();
+  if(top.kind==='dm'){ const sh = host.querySelector('.sheet'); const th = host.querySelector('#thread'); if(sh && th) sh.scrollTop = th.offsetTop + th.offsetHeight - sh.clientHeight + 80; }
+}
+const sheetHead = (title, extra='') => `<header><h2>${esc(title)}</h2>${extra}<button class="x" data-act="close" aria-label="Fermer">×</button></header>`;
+
+function sheetContact({id}){
+  const c = get(id); if(!c) return null;
+  const deals = dealsOf(id);
+  const tasks = live('task').filter(k=>k.contactId===id).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9'));
+  const notes = live('note').filter(n=>n.contactId===id).sort((a,b)=>b.createdAt-a.createdAt);
+  const wa = waLink(c.phone), ig = igLink(c.instagram), tt = ttLink(c.tiktok), yt = ytLink(c.youtube);
+  const lives = notes.filter(n=>/^\u{1F3A4}/u.test(n.body)).length;
+  const contents = contentsOf(id);
+  return sheetHead(contactName(c), `<button class="btn s" data-act="editcontact" data-id="${id}">Modifier</button>`) + `
+  <div class="s" style="color:var(--muted);margin:-6px 0 12px">${esc([c.artist&&c.name?c.name:'', c.phone, c.email].filter(Boolean).join(' · '))}</div>
+  <div class="btns">
+    ${wa?`<a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}
+    ${ig?`<a class="btn" href="${ig}" target="_blank" rel="noopener">Instagram</a>`:''}
+    ${tt?`<a class="btn" href="${esc(tt)}" target="_blank" rel="noopener">TikTok</a>`:''}
+    ${yt?`<a class="btn" href="${esc(yt)}" target="_blank" rel="noopener">YouTube</a>`:''}
+    ${c.phone?`<button class="btn" data-act="copy" data-v="${esc(c.phone)}">Copier le n°</button>`:''}
+    ${c.email?`<button class="btn" data-act="copy" data-v="${esc(c.email)}">Copier l’email</button>`:''}
+  </div>
+  <div class="cgrid"><div>
+  ${(() => { const co = c.companyId && get(c.companyId); const bits = [c.city?''+esc(c.city):'', c.style?''+esc(c.style):'', co&&!co.deleted?`<a href="#" data-act="opencompany" data-id="${co.id}">${esc(co.name)}</a>`:''].filter(Boolean); return bits.length?`<div class="s" style="margin:8px 0">${bits.join(' · ')}</div>`:''; })()}
+  ${kindsOf(c).length?`<div class="sec">Type de contact</div><div class="cstat">${kindsOf(c).map(k=>`<span class="pill">${esc(k)}</span>`).join('')}</div>`:''}
+  ${convBlock(c)}
+  ${lives?`<div class="sec">Lives</div><div>${lives} participation${lives>1?'s':''} aux Street Live Jam</div>`:''}
+  <div class="sec">Deals</div>
+  ${deals.map(d => `<div class="row" data-open-deal="${d.id}"><div class="main"><div class="t">${esc(d.title||'Prod')}</div><div class="s">${esc(stageLabel(d))} · ${euro(d.amount)}</div></div>${d.nextFollowUp&&isOpen(d)?`<span class="pill ${dueClass(d.nextFollowUp)}">${esc(dueLabel(d.nextFollowUp))}</span>`:''}</div>`).join('') || '<div class="empty">Aucun deal.</div>'}
+  <button class="btn s" data-act="newdeal" data-cid="${id}" style="margin-top:6px">+ Nouveau deal</button>
+  <div class="sec">Tâches</div>
+  ${tasks.map(taskRow).join('') || '<div class="empty">Aucune tâche.</div>'}
+  <button class="btn s" data-act="newtask" data-cid="${id}" style="margin-top:6px">+ Tâche</button>
+  </div><div>
+  ${contractsBlock(c)}
+  <div class="sec">Contenus${contents.length?' · '+contents.length:''}</div>
+  ${contents.length ? `<div class="cstat">${CONTENT_STATUS.map(st => { const n = contents.filter(x=>(x.status||'done')===st.id).length; return n?`<span class="pill">${st.ic} ${n} ${esc(st.label.toLowerCase())}</span>`:''; }).join('')}</div>` : ''}
+  <div class="ccards">${contents.map(contentCard).join('')}<div class="ccard" data-act="newcontent" data-cid="${id}" style="align-items:center;justify-content:center;border-style:dashed;color:var(--muted)"><div class="ic">＋</div><div>Ajouter un contenu</div></div></div>
+  <div class="btns" style="margin-top:8px"><button class="btn s" data-act="newpost" data-cid="${id}">Publier un post Instagram</button></div>
+  <div class="sec">Notes</div>
+  <form id="noteform" data-cid="${id}"><textarea name="body" placeholder="Ajouter une note…" style="min-height:60px"></textarea><button class="btn s" type="submit" style="margin:6px 0 10px">Ajouter la note</button></form>
+  ${notes.map(n => `<div class="note"><small>${esc(frDateTime(n.createdAt))}${n.dealId?' · '+esc(get(n.dealId)?.title||''):''} <a href="#" data-act="delnote" data-id="${n.id}" style="float:right;color:var(--muted)">supprimer</a></small>${esc(noEmo(n.body))}</div>`).join('')}
+  <div class="sec">Fiche</div>
+  <div class="empty">Créé le ${esc(frDate(c.createdAt))}${c.source?' · source : '+esc(c.source):''}${c.tags?' · étiquettes : '+esc(c.tags):''}</div>
+  <button class="btn s" data-act="mergepick" data-id="${id}" style="margin-top:8px">Fusionner avec une autre fiche…</button>
+  </div></div>`;
+}
+// Contrat SLJ (droit à l'image et à la voix) : statut rempli par le script à partir du dossier Portant
+// ---------- Contrats (Portant) ----------
+const CT_ST = {signed:[IC.check,'Signé','var(--ok)'], pending:[IC.clock,'Envoyé, en attente de signature','var(--accent2)'], queued:[IC.send,'Transmis à Portant, contrat en préparation','var(--muted)'], request:[IC.send,'Demande envoyée, synchro en cours…','var(--muted)'], noemail:[IC.alert,'Pas d’e-mail : ajoute-le pour que le contrat parte','var(--accent2)']};
+const CT_DEFAULTS = [
+  {id:'slj', name:'Droit à l’image et à la voix (SLJ)', short:'Image & voix (SLJ)', tab:'Contrats SLJ', folderId:'15GMhc92GAU1JuRm86m-sQa98HkXvPO6u,1JaEdIV8ZyvmG5FyMLEhib-ZqDXc-gURx', builtin:true, note:'Envoyé tout seul aux nouveaux inscrits des Street Live Jam.'},
+  {id:'photo', name:'Autorisation d’utilisation de photographies', short:'Photos', tab:'Contrats Photo', folderId:'1ujcfTdTwFXPN1a3d1PLneC2sTyKLeDki', builtin:true},
+];
+const CT_LEGACY = {slj:'sljContract', photo:'photoContract'};
+const isPhotog = c => kindsOf(c).some(k=>/photo|caméra/i.test(k)) || /photo/i.test(c.tags||'');
+function ctypes(all=false){
+  const recs = [...DB.map.values()].filter(r=>r.type==='ctype');
+  const out = CT_DEFAULTS.map(d => { const r = recs.find(x=>x.id===d.id); return r ? {...d, ...r, builtin:true, deleted:false} : d; });
+  recs.filter(r=>!r.deleted && !CT_DEFAULTS.some(d=>d.id===r.id)).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(r=>out.push(r));
+  return all ? out : out.filter(t=>!t.off);
+}
+const ctypeById = id => ctypes(true).find(t=>t.id===id);
+const ctShort = t => t ? (t.short || t.name) : 'Contrat';
+const ctOf = (c, k) => (c.contracts||{})[k] || (CT_LEGACY[k] && c[CT_LEGACY[k]]) || null;
+const ctList = c => ctypes(true).map(t=>({t, k:ctOf(c,t.id)})).filter(x=>x.k && x.k.status);
+const ctCanSend = (c, id) => { const k = ctOf(c,id); return !k || !['signed','pending','request','noemail'].includes(k.status); };
+const ctStatusHtml = k => { const st = CT_ST[k.status] || [IC.file, k.status, 'var(--muted)']; return `<span style="color:${st[2]}">${st[0]} ${esc(st[1])}</span>${k.date?' · '+esc(frDate(k.date)):''}${k.error?` · <span style="color:var(--accent2)">${esc(k.error)}</span>`:''}`; };
+function ctRow(c, t, k, withName){
+  return `<div class="row"${withName?` data-open-contact="${c.id}"`:''}><div class="main"><div class="t">${esc(withName?contactName(c):t.name)}</div><div class="s">${withName?esc(ctShort(t))+' · ':''}${ctSljText(k)?ctSljText(k)+' · ':''}${ctStatusHtml(k)}</div></div>${k.url?`<a class="btn s" href="${esc(safeUrl(k.url))}" target="_blank" rel="noopener">Voir</a>`:''}</div>`;
+}
+/** Section « Contrats » de la fiche contact : tous les contrats + envoi d'un nouveau, type au choix. */
+function contractsBlock(c){
+  const list = ctList(c);
+  return `<div class="sec">Contrats${list.length?' · '+list.length:''}</div>
+  ${list.map(x=>ctRow(c,x.t,x.k,false)).join('') || '<div class="empty">Aucun contrat pour l’instant.</div>'}
+  ${ctypes().length ? `<div class="btns" style="margin-top:8px"><button class="btn s p" data-act="ctnew" data-id="${c.id}">Envoyer un contrat</button></div>` : ''}`;
+}
+/** Dernière SLJ où le contact s'est inscrit (note « Inscrit à Street Live Jam 26 — 25/11/2026 ») → {num, date:'aaaa-mm-jj'} */
+function lastSlj(cid){
+  const n = live('note').filter(x=>x.contactId===cid && /Street Live Jam/i.test(x.body||'')).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+  if(!n) return {num:'', date:''};
+  const num = ((n.body.match(/Street Live Jam\s*#?\s*(\d+)/i)||[])[1])||'';
+  const d = (n.body.match(/(\d{2})\/(\d{2})\/(\d{4})/)||[]);
+  return {num, date: d[0] ? `${d[3]}-${d[2]}-${d[1]}` : ''};
+}
+const frYmd = s => { const m = String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(s||''); };
+const ctSljText = k => k && (k.liveNum || k.liveDate) ? `SLJ ${k.liveNum?'n°'+esc(k.liveNum):''}${k.liveDate?' du '+esc(k.liveDate):''}` : '';
+const sljSlots = () => live('sljslot').map(x=>({...x, ymd:(String(x.date||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/)||[]).slice(1).reverse().join('-')})).sort((a,b)=>b.ymd.localeCompare(a.ymd));
+/** Envoyer un contrat : choix du type, puis (droit à l'image et à la voix) choix de la SLJ. */
+function sheetCtSend(top){
+  const c = get(top.cid); if(!c) return null;
+  const types = ctypes(); const kind = top.ctk && types.some(t=>t.id===top.ctk) ? top.ctk : (types[0]||{}).id;
+  const st = id => { const k = ctOf(c,id); return k && k.status ? ' — ' + ((CT_ST[k.status]||[,k.status])[1]) : ''; };
+  let slj = '';
+  if(kind==='slj'){
+    const slots = sljSlots(), last = lastSlj(c.id), cur = ctOf(c,'slj') || {};
+    const pick = top.slot || cur.slot || (slots.find(x=>x.num===String(cur.liveNum||last.num) && (!last.date || x.ymd===last.date || cur.liveNum)) || {}).id || (slots[0]||{}).id;
+    slj = slots.length
+      ? `<label class="f"><span>Street Live Jam concernée</span><select name="slot" required>${slots.map(x=>`<option value="${esc(x.id)}" ${x.id===pick?'selected':''}>${esc(x.titre || ('Street Live Jam '+x.num))} — ${esc(x.date)}</option>`).join('')}</select></label>`
+      : `<label class="f"><span>Numéro de la Street Live Jam</span><input type="text" name="num" inputmode="numeric" value="${esc(cur.liveNum||last.num)}" required placeholder="ex. 26"></label>
+         <label class="f"><span>Date de la Street Live Jam</span><input type="date" name="date" value="${esc(last.date)}" required></label>`;
+  }
+  return sheetHead('Envoyer un contrat') + `<form id="ctsendform" data-id="${c.id}">
+    <p class="empty" style="margin-top:0">Pour ${esc(contactName(c))} · ${c.email?esc(c.email):'<b>pas d’e-mail</b>'}</p>
+    <label class="f"><span>Type de contrat</span><select name="kind">${types.map(t=>`<option value="${t.id}" ${t.id===kind?'selected':''}>${esc(t.name)}${esc(st(t.id))}</option>`).join('')}</select></label>
+    ${slj}
+    <div class="btns"><button class="btn p" type="submit">Envoyer</button></div></form>`;
+}
+async function sendContract(cid, kind, extra){
+  const c = get(cid), t = ctypeById(kind); if(!c || !t) return;
+  if(!/\S+@\S+\.\S+/.test(c.email||'')) return toast('Ajoute d’abord son e-mail (bouton Modifier)');
+  if(!extra) return openSheet('ctSend',{cid, ctk:kind});
+  {
+    const cur = get(cid); const contracts = {...(cur.contracts||{})};
+    Object.keys(CT_LEGACY).forEach(k => { if(cur[CT_LEGACY[k]] && !contracts[k]) contracts[k] = cur[CT_LEGACY[k]]; });
+    contracts[kind] = {status:'request', at:Date.now(), ...(extra||{})};
+    const kinds = kind==='photo' && !isPhotog(cur) ? [...kindsOf(cur),'Photographe'] : kindsOf(cur);
+    await save({...cur, kinds, contracts}); renderSheet(); render(); syncNow(); toast('Contrat envoyé à Portant');
+  }
+}
+/** Conversation Instagram ouverte (fenêtre DM ou onglet Instagram d'une fiche) : lecture des DM forcée, au plus une fois par minute. */
+function igLive(now_){
+  if(!syncConfigured() || !(DB.meta.ig||{}).connected || document.visibilityState!=='visible') return;
+  const top = UI.sheets[UI.sheets.length-1];
+  const open = now_ || (top && (top.kind==='dm' || (top.kind==='contact' && dmOfContact(top.id) && (UI.convTab[top.id]||'ig')==='ig')));
+  if(!open || now()-(Sync.igAt||0) < 55e3) return;
+  Sync.igAt = now(); Sync.igForce = true; syncNow();
+}
+const igHealth = () => { const ig = DB.meta.ig||{}; return ig.error ? `<div class="empty" style="color:var(--accent2)">Instagram : ${esc(ig.error)}</div>` : (ig.lastOk ? `<div class="empty">Dernière lecture des DM : ${esc(frDateTime(ig.lastOk))}</div>` : ''); };
+/* ---------- Échanges centralisés sur la fiche : Instagram (DM) et e-mail (Gmail, lu à la demande) ---------- */
+UI.mail = {}; UI.convTab = {};
+function mailLoad(c, force){
+  const em = String(c.email||'').trim().toLowerCase(); if(!/\S+@\S+\.\S+/.test(em) || !syncConfigured()) return null;
+  const cur = UI.mail[em];
+  if(cur && (cur.loading || (!force && now()-cur.at < 5*60e3))) return cur;
+  UI.mail[em] = {...(cur||{}), loading:true, at:now()};
+  if(!navigator.onLine){ UI.mail[em] = {...(cur||{}), loading:false, at:now(), error:'Hors ligne'}; return UI.mail[em]; }
+  api({action:'mail', email:em}).then(r => { UI.mail[em] = {at:now(), messages:r.messages||[]}; })
+    .catch(e => { UI.mail[em] = {...(cur||{}), at:now(), error:String(e.message||e)}; })
+    .finally(() => { const top = UI.sheets[UI.sheets.length-1]; if(top && top.kind==='contact' && top.id===c.id) renderSheet(); });
+  return UI.mail[em];
+}
+function convChannels(c){
+  const m = dmOfContact(c.id), ml = c.email ? (mailLoad(c) || {}) : null;
+  const ch = [];
+  if(m) ch.push({id:'ig', label:'Instagram', last: m.lastAt||0});
+  if(ml) ch.push({id:'mail', label:'E-mail', last: (ml.messages||[]).reduce((a,x)=>Math.max(a,x.t||0),0), loading: ml.loading});
+  return {ch, m, ml};
+}
+const bub = (x, extra='') => `<div class="bub ${x.me?'me':''}">${x.subject?`<b style="display:block;font-size:12px;margin-bottom:2px">${esc(x.subject)}</b>`:''}${esc(x.text)}<small>${esc(frDateTime(x.t))}${extra}</small></div>`;
+function convBlock(c){
+  const {ch, m, ml} = convChannels(c);
+  const best = ch.slice().sort((a,b)=>b.last-a.last)[0];
+  const tab = UI.convTab[c.id] && ch.some(x=>x.id===UI.convTab[c.id]) ? UI.convTab[c.id] : (best && best.last ? best.id : (ch[0]||{}).id);
+  const tabs = `<div class="chips" style="margin:4px 0 6px">${ch.map(x=>`<button class="chip ${x.id===tab?'on':''}" data-act="convtab" data-cid="${c.id}" data-tab="${x.id}">${esc(x.label)}${x.last?' · '+esc(ago(x.last)):''}${x.id==='ig'&&m&&dmWaiting(m)?' · à répondre':''}</button>`).join('')}</div>`;
+  let body = '';
+  if(tab==='ig' && m){
+    body = `<div class="thread">${(m.messages||[]).slice(-6).map(x=>bub(x)).join('') || '<div class="empty">Aucun message récupéré.</div>'}</div>
+      <div class="btns"><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a><button class="btn s" data-act="opendm" data-id="${m.id}">Tout l’historique</button><button class="btn s" data-act="dmrefresh">Actualiser</button></div>${igHealth()}`;
+  } else if(tab==='mail'){
+    const list = (ml && ml.messages) || [];
+    body = `<div class="thread">${list.slice(-6).map(x=>bub(x)).join('') || `<div class="empty">${ml && ml.loading ? 'Lecture de tes e-mails…' : (ml && ml.error ? 'E-mails indisponibles : '+esc(ml.error) : 'Aucun e-mail échangé avec '+esc(c.email)+'.')}</div>`}</div>
+      <div class="btns">${list.length?`<a class="btn s" href="${esc(list[list.length-1].link)}" target="_blank" rel="noopener">Ouvrir dans Gmail</a>`:''}<a class="btn s" href="mailto:${esc(c.email)}">Écrire</a><button class="btn s" data-act="mailreload" data-cid="${c.id}">Actualiser</button></div>`;
+  }
+  if(!ch.length) return '';
+  return `<div class="sec">Échanges</div>${tabs}${body}`;
+}
+/* ---------- Lives (onglet Creneaux de la Sheet Inscriptions Créneaux, lue par le site) ---------- */
+const liveYmd = d => { const m = String(d||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+const liveDay = d => { const y = liveYmd(d); if(!y) return d||''; const [a,b,c] = y.split('-').map(Number); return new Date(a,b-1,c).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}); };
+const liveTitle = x => x.titre || (x.num ? 'Street Live Jam '+x.num : 'Live');
+/** Inscrits par live : notes « Inscrit à … » importées des inscriptions du site (clé live|horodatage|ID créneau|nom). */
+function liveSignups(){
+  const slots = live('sljslot'), byId = {};
+  slots.forEach(x => { byId[String(x.slot)] = x.id; });
+  const out = {};
+  live('note').forEach(n => {
+    const k = String(n.importKey||''); if(!k.startsWith('live|') || !n.contactId) return;
+    const raw = k.split('|')[2] || ''; const sid = byId[raw] || byId[(raw.match(/^\d+/)||[])[0]]; if(!sid) return;
+    const c = get(n.contactId); if(!c || c.deleted) return;
+    const role = (String(n.body||'').split(' · ')[1]||'').trim();
+    (out[sid] = out[sid] || new Map()).set(c.id, {c, role, at:n.createdAt||0});
+  });
+  Object.keys(out).forEach(k => out[k] = [...out[k].values()].sort((a,b)=>a.at-b.at));
+  return out;
+}
+function viewLives(){
+  const t = today(), su = liveSignups();
+  const all = live('sljslot').map(x=>({...x, ymd:liveYmd(x.date)}));
+  const next = all.filter(x=>!x.ymd || x.ymd>=t).sort((a,b)=>(a.ymd||'9').localeCompare(b.ymd||'9'));
+  const past = all.filter(x=>x.ymd && x.ymd<t).sort((a,b)=>b.ymd.localeCompare(a.ymd));
+  const card = x => {
+    const list = su[x.id] || [];
+    const hours = [x.debut, x.fin].filter(Boolean).join(' – ');
+    const lieu = x.lieu ? (/^https?:/i.test(x.lieu) ? `<a href="${esc(safeUrl(x.lieu))}" target="_blank" rel="noopener">Voir le lieu</a>` : esc(x.lieu)) : '';
+    return `<div class="card"><div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h2 style="margin:0">${esc(liveTitle(x))}</h2>
+      <div class="empty" style="margin:4px 0 0">${esc(liveDay(x.date))}${hours?' · '+esc(hours):''}${lieu?' · '+lieu:''}</div></div>
+      <span class="pill">${list.length} inscrit${list.length>1?'s':''}</span>${x.edit?'<span class="pill">Envoi vers le site…</span>':''}<button class="btn s" data-act="editlive" data-id="${esc(x.id)}">Modifier</button></div>
+      ${list.map(({c,role}) => { const k = ctOf(c,'slj'); return `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(role||kindsOf(c).join(', ')||'Artiste')}${k&&k.status?' · Contrat : '+esc((CT_ST[k.status]||[,k.status])[1]):''}</div></div></div>`; }).join('') || '<div class="empty" style="margin-top:8px">Personne d’inscrit pour l’instant.</div>'}</div>`;
+  };
+  return topbar('Lives') + `
+  ${next.length ? `<div class="sec">À venir · ${next.length}</div>${next.map(card).join('')}` : '<div class="card"><div class="empty">Aucun live à venir. Crée la prochaine date avec le bouton +.</div></div>'}
+  ${past.length ? `<div class="sec">Passés · ${past.length}</div>${past.map(card).join('')}` : ''}
+  <button class="fab" data-act="newlive" aria-label="Nouveau live">+</button>`;
+}
+function sheetLive({id}){
+  const all = live('sljslot');
+  const x = id ? get(id) : null; if(id && !x) return null;
+  const maxNum = Math.max(0, ...all.map(y=>parseInt(y.num,10)||0));
+  const last = all.slice().sort((a,b)=>liveYmd(b.date).localeCompare(liveYmd(a.date)))[0] || {};
+  const v = x || {num:String(maxNum+1), date:'', debut:last.debut||'19:30', fin:last.fin||'22:00', lieu:'', infos:''};
+  return sheetHead(x ? 'Modifier le live' : 'Nouveau live') + `<form id="liveform" data-id="${esc(id||'')}">
+    <p class="empty" style="margin-top:0">Enregistré dans l’onglet « Creneaux » de ta Sheet Inscriptions Créneaux : la date apparaît sur ton site.</p>
+    <label class="f"><span>Numéro de la Street Live Jam</span><input type="text" name="num" inputmode="numeric" value="${esc(v.num||'')}" required></label>
+    <label class="f"><span>Date</span><input type="date" name="date" value="${esc(liveYmd(v.date))}" required></label>
+    <div style="display:flex;gap:10px"><label class="f" style="flex:1"><span>Début</span><input type="text" name="debut" value="${esc(v.debut||'')}" placeholder="19:30"></label><label class="f" style="flex:1"><span>Fin</span><input type="text" name="fin" value="${esc(v.fin||'')}" placeholder="22:00"></label></div>
+    <label class="f"><span>Lieu (adresse ou lien Google Maps)</span><input type="text" name="lieu" value="${esc(v.lieu||'')}"></label>
+    <label class="f"><span>Texte affiché sur le site (laisse vide pour reprendre celui du dernier live)</span><textarea name="infos">${esc(x?x.infos||'':'')}</textarea></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button></div></form>`;
+}
+/** Onglet Contrats : tous les contrats, par statut, filtre par type. */
+function viewContracts(){
+  const types = ctypes(true);
+  const rows = [];
+  live('contact').forEach(c => types.forEach(t => { if(UI.ctKind && UI.ctKind!==t.id) return; const k = ctOf(c,t.id); if(k && k.status) rows.push({c,t,k}); }));
+  const groups = [['pending','En attente de signature'],['noemail','Sans e-mail'],['send','En cours d’envoi'],['signed','Signés'],['other','Autres']];
+  const gOf = k => ['queued','request'].includes(k.status) ? 'send' : (['pending','noemail','signed'].includes(k.status) ? k.status : 'other');
+  rows.sort((a,b)=>(b.k.date||b.k.at||0)-(a.k.date||a.k.at||0));
+  const n = s0 => rows.filter(r=>r.k.status===s0).length;
+  return topbar('Contrats') + `
+  <div class="kpis" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="pill">${n('signed')} signés</span><span class="pill">${n('pending')} en attente</span>${n('noemail')?`<span class="pill">${n('noemail')} sans e-mail</span>`:''}</div>
+  <select id="ctkind" style="margin:0 0 10px;max-width:320px"><option value="">Tous les types de contrats</option>${types.map(t=>`<option value="${t.id}" ${UI.ctKind===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
+  ${groups.map(([g,l]) => { const list = rows.filter(r=>gOf(r.k)===g); return list.length ? `<div class="card"><h2>${l} · ${list.length}</h2>${list.map(r=>ctRow(r.c,r.t,r.k,true)).join('')}</div>` : ''; }).join('') || '<div class="card"><div class="empty">Aucun contrat pour l’instant. Envoie-en un avec le bouton +, ou depuis la fiche d’un contact.</div></div>'}
+  <button class="fab" data-act="newcontract" aria-label="Envoyer un contrat">+</button>`;
+}
+function sheetNewContract(top){
+  const people = live('contact').filter(c=>/\S+@\S+\.\S+/.test(c.email||'')).sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr',{sensitivity:'base'}));
+  return sheetHead('Envoyer un contrat') + `<form id="newctform">
+    <label class="f"><span>Contact (avec e-mail)</span><input type="text" name="who" list="ctpeople" placeholder="Tape un nom…" autofocus autocomplete="off"><datalist id="ctpeople">${people.map(c=>`<option value="${esc(contactName(c))} — ${esc(c.email)}"></option>`).join('')}</datalist></label>
+    <label class="f"><span>Type de contrat</span><select name="kind">${ctypes().map(t=>`<option value="${t.id}" ${top.ctk===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
+    <div class="btns"><button class="btn p" type="submit">Continuer</button></div></form>`;
+}
+function sheetCtype({id}){
+  const t = id ? ctypeById(id) : {id:'', name:'', tab:'', folderId:''};
+  if(id && !t) return null;
+  return sheetHead(id ? 'Type de contrat' : 'Nouveau type de contrat') + `<form id="ctypeform" data-id="${esc(id||'')}">
+    <label class="f"><span>Nom du contrat</span><input type="text" name="name" value="${esc(t.name)}" required autofocus placeholder="ex. Contrat de featuring"></label>
+    <label class="f"><span>Nom court (listes)</span><input type="text" name="short" value="${esc(t.short||'')}" placeholder="ex. Featuring"></label>
+    <label class="f"><span>Onglet de la Sheet CRM KLXT BASE (créé tout seul)</span><input type="text" name="tab" value="${esc(t.tab||'')}" ${t.builtin?'readonly':''} placeholder="ex. Contrats Featuring"></label>
+    <label class="f"><span>Dossier(s) où Portant range ces contrats (lien ou ID, plusieurs séparés par une virgule)</span><input type="text" name="folder" value="${esc(t.folderId||'')}" placeholder="https://drive.google.com/drive/folders/…"></label>
+    ${t.builtin?'':`<label class="f"><span>Adresse webhook du workflow Portant</span><input type="url" name="webhook" value="${esc(t.webhook||'')}" placeholder="https://webhooks.portant.co/…"></label>`}
+    ${t.builtin?'':`<p class="empty" style="margin-top:0">Dans ton modèle Portant, utilise ces balises (elles correspondent aux colonnes de l’onglet) : {{Contact First Name}} {{Contact Last Name}} {{Contact Artiste}} {{Contact Email}} {{Contact Instagram}} {{Contact Website Url}} {{Contact Tiktok}} {{Contact Youtube}} {{Contact Phone}} {{Contact City}}. Dans Portant : nouveau workflow, source Webhook, Auto-Create activé, puis colle son adresse ci-dessus.</p>`}
+    ${id?`<label class="chk"><input type="checkbox" name="off" ${t.off?'checked':''}> Masquer ce type (plus proposé à l’envoi)</label>`:''}
+    <div class="btns" style="margin-top:10px"><button class="btn p" type="submit">Enregistrer</button>${id&&!t.builtin?`<button class="btn d" type="button" data-act="delctype" data-id="${esc(id)}">Supprimer</button>`:''}</div></form>`;
+}
+const CONTENT_KINDS = [{id:'live',ic:IC.mic,label:'Live SLJ'},{id:'clip',ic:IC.film,label:'Clip'},{id:'reel',ic:IC.phone,label:'Reel / TikTok'},{id:'prod',ic:IC.keys,label:'Prod / beat'},{id:'photo',ic:IC.camera,label:'Photo / post'},{id:'other',ic:IC.spark,label:'Autre'}];
+const CONTENT_STATUS = [{id:'idea',ic:IC.bulb,label:'Idée'},{id:'wip',ic:IC.wip,label:'En cours'},{id:'done',ic:IC.check,label:'Publié'}];
+const cKind = x => CONTENT_KINDS.find(k=>k.id===x.kind) || CONTENT_KINDS.at(-1);
+const cStat = x => CONTENT_STATUS.find(k=>k.id===(x.status||'done')) || CONTENT_STATUS[2];
+const contentsOf = cid => live('content').filter(x=>x.contactId===cid).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||b.createdAt-a.createdAt);
+const safeUrl = u => { u = String(u||'').trim(); if(!u) return ''; if(!/^https?:\/\//i.test(u)) u = 'https://'+u; return u; };
+const contentCard = x => { const k = cKind(x), st = cStat(x); return `<div class="ccard" data-act="opencontent" data-id="${x.id}"><div class="ic">${k.ic}</div><div class="k">${esc(k.label)}</div><div class="t">${esc(x.title||k.label)}</div>${x.body?`<div class="s" style="font-size:12px;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${esc(x.body)}</div>`:''}<div class="m"><span>${st.ic} ${esc(x.date?frDate(x.date):st.label)}</span>${x.url?`<a class="clink" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">Voir ↗</a>`:''}</div></div>`; };
+function sheetContent({id, contactId}){
+  const x = id ? get(id) : {kind:'live', status:'done', date:today(), contactId};
+  if(!x) return null;
+  const c = get(x.contactId);
+  return sheetHead(id ? (x.title||'Contenu') : 'Nouveau contenu') + `
+  ${c?`<div class="s" style="color:var(--muted);margin:-6px 0 12px">Pour ${esc(contactName(c))}</div>`:''}
+  <form id="contentform" data-id="${id||''}" data-cid="${esc(x.contactId||'')}">
+    <label class="f"><span>Titre</span><input type="text" name="title" value="${esc(x.title)}" placeholder="ex. Live SLJ #4 – Nantes" autofocus></label>
+    <div class="grid2"><label class="f"><span>Type</span><select name="kind">${CONTENT_KINDS.map(k=>`<option value="${k.id}" ${k.id===x.kind?'selected':''}>${esc(k.label)}</option>`).join('')}</select></label>
+    <label class="f"><span>Statut</span><select name="status">${CONTENT_STATUS.map(k=>`<option value="${k.id}" ${k.id===(x.status||'done')?'selected':''}>${esc(k.label)}</option>`).join('')}</select></label></div>
+    <div class="grid2"><label class="f"><span>Date</span><input type="date" name="date" value="${esc(x.date||'')}"></label>
+    <label class="f"><span>Lien (Insta, YouTube, Drive…)</span><input type="text" inputmode="url" autocapitalize="off" name="url" value="${esc(x.url||'')}" placeholder="https://…"></label></div>
+    <label class="f"><span>Notes</span><textarea name="body" style="min-height:70px">${esc(x.body||'')}</textarea></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button>${x.url?`<a class="btn" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">Ouvrir le lien ↗</a>`:''}${id?`<button class="btn d" type="button" data-act="delcontent" data-id="${id}">Supprimer</button>`:''}</div>
+    ${id && !x.url ? `<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-act="postfromcontent" data-id="${id}">Publier sur Instagram</button></div>`:''}
+  </form>`;
+}
+function sheetMergePick(top){
+  const c = get(top.id); if(!c) return null;
+  const q = normName(top.q||''), ql = String(top.q||'').trim().toLowerCase();
+  const sim = similarContacts(c);
+  const row = o => `<div class="row" data-act="mergewith" data-id="${o.id}" data-keep="${c.id}"><div class="av">${esc(initials(contactName(o)))}</div><div class="main"><div class="t">${esc(contactName(o))}</div><div class="s">${esc(contactSub(o))}</div></div></div>`;
+  let list;
+  if(ql){ list = live('contact').filter(o => o.id!==c.id && ([o.artist,o.name,o.instagram].some(x=>q && normName(x).includes(q)) || [o.email,o.phone].some(x=>String(x||'').toLowerCase().includes(ql)))).sort((a,b)=>contactName(a).localeCompare(contactName(b))).slice(0,40); }
+  return sheetHead('Fusionner « '+contactName(c)+' »') + `
+  <p class="empty" style="margin-top:0">Choisis la fiche à fusionner <b>dans celle-ci</b>. Ses deals, tâches, notes et DM passeront sur « ${esc(contactName(c))} », et ses infos compléteront les champs vides.</p>
+  <input id="mq" type="search" placeholder="Rechercher un nom, email, téléphone…" value="${esc(top.q||'')}" autocomplete="off" autofocus>
+  ${ql ? `<div class="sec">Résultats</div>${list.map(row).join('') || '<div class="empty">Aucune fiche trouvée.</div>'}`
+       : `<div class="sec">Fiches qui se ressemblent</div>${sim.map(row).join('') || '<div class="empty">Aucune fiche similaire. Cherche par nom ci-dessus.</div>'}`}`;
+}
+function sheetDm({id}){
+  const m = get(id); if(!m) return null;
+  const c = dmContact(m); const w = dmWaiting(m);
+  const deals = c ? dealsOf(c.id) : []; const open = deals.find(isOpen);
+  UI._dmScroll = true;
+  return sheetHead(dmTitle(m)) + `
+  <div class="s" style="color:var(--muted);margin:-6px 0 10px">${m.username?'@'+esc(m.username)+' · ':''}${w?'<b style="color:var(--accent2)">À répondre</b>':'Répondu'}</div>
+  <div class="btns">
+    <a class="btn p" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a>
+    ${w ? `<button class="btn" data-act="dmdone" data-id="${m.id}">Traité ✓</button>` : `<button class="btn" data-act="dmundo" data-id="${m.id}">Remettre à répondre</button>`}
+  </div>
+  <div class="btns" style="margin-top:8px">
+    ${c ? `<button class="btn s" data-open-contact="${c.id}">Fiche contact</button>` : ''}
+    ${open ? `<button class="btn s" data-open-deal="${open.id}">Deal : ${esc(stg(open).label)}</button>` : `<button class="btn s" data-act="dmdeal" data-id="${m.id}">+ Deal</button>`}
+    ${c && waLink(c.phone) ? `<a class="btn s" href="${waLink(c.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+  </div>
+  <div class="sec">Conversation</div>
+  ${(() => {
+    // messages envoyés depuis l'app : en attente / en erreur (une fois partis, ils apparaissent dans la conversation)
+    const outs = live('dmout').filter(o => o.convId===m.convId && o.status!=='sent').sort((a,b)=>a.createdAt-b.createdAt);
+    return `<div class="thread" id="thread">${(m.messages||[]).map(x => `<div class="bub ${x.me?'me':''}">${esc(x.text)}<small>${esc(frDateTime(x.t))}</small></div>`).join('') || '<div class="empty">Aucun message récupéré.</div>'}${outs.map(o => `<div class="bub me" style="opacity:.75">${esc(o.text)}<small>${o.status==='error' ? 'Échec : '+esc(o.error||'envoi impossible')+' · <a href="#" data-act="dmoutdel" data-id="'+o.id+'">retirer</a>' : 'Envoi en cours…'}</small></div>`).join('')}</div>
+    <div class="btns" style="margin-top:8px"><button class="btn s" data-act="dmrefresh">Actualiser</button></div>${igHealth()}
+    <div class="empty">Historique en lecture seule : réponds sur Instagram. Tant que cette fenêtre est ouverte, les nouveaux messages arrivent toutes les minutes. Le CRM garde les 40 derniers messages.</div>`;
+  })()}`;
+}
+function sheetEditContact({id, prefill}){
+  const c = id ? get(id) : (prefill||{});
+  if(id && !c) return null;
+  return sheetHead(id ? 'Modifier le contact' : 'Nouveau contact') + `
+  <form id="contactform" data-id="${id||''}">
+    <label class="f"><span>Nom de scène / artiste</span><input type="text" name="artist" value="${esc(c.artist)}" autofocus></label>
+    <label class="f"><span>Nom complet</span><input type="text" name="name" value="${esc(c.name)}"></label>
+    <div class="grid2"><label class="f"><span>Téléphone / WhatsApp</span><input type="tel" name="phone" value="${esc(c.phone)}"></label>
+    <label class="f"><span>Instagram</span><input type="text" name="instagram" value="${esc(c.instagram)}" placeholder="@pseudo"></label></div>
+    <label class="f"><span>Email</span><input type="email" name="email" value="${esc(c.email)}"></label>
+    <div class="grid2"><label class="f"><span>TikTok</span><input type="text" name="tiktok" value="${esc(c.tiktok)}"></label>
+    <label class="f"><span>YouTube</span><input type="text" name="youtube" value="${esc(c.youtube)}"></label></div>
+    <label class="f"><span>Site web</span><input type="text" name="website" value="${esc(c.website)}" inputmode="url"></label>
+    <div class="grid2"><label class="f"><span>Ville</span><input type="text" name="city" value="${esc(c.city)}"></label>
+    <label class="f"><span>Style</span><input type="text" name="style" value="${esc(c.style)}"></label></div>
+    <label class="f"><span>Entreprise</span><select name="companyId"><option value="">—</option>${live('company').sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr')).map(o=>`<option value="${o.id}" ${o.id===c.companyId?'selected':''}>${esc(o.name)}</option>`).join('')}</select></label>
+    <div class="f"><span>Type de contact</span><div class="chips kinds">${CONTACT_KINDS.map(k=>`<label class="chip ${kindsOf(c).includes(k)?'on':''}"><input type="checkbox" name="kind" value="${esc(k)}" ${kindsOf(c).includes(k)?'checked':''} hidden>${esc(k)}</label>`).join('')}</div></div>
+    <label class="f"><span>Source</span><select name="source">${['','live','site','instagram','bouche-à-oreille','hubspot','autre'].map(s=>`<option ${c.source===s?'selected':''} value="${s}">${s||'—'}</option>`).join('')}</select></label>
+    ${!id?`<label class="chk"><input type="checkbox" name="withDeal" checked> Créer aussi un deal « ${esc((openStages(pipeById(MAIN_PIPE))[0]||{}).label||'')} »</label>`:''}
+    <div class="btns" style="margin-top:10px"><button class="btn p" type="submit">Enregistrer</button>${id?`<button class="btn d" type="button" data-act="delcontact" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>`;
+}
+function sheetDeal({id, contactId, pipelineId}){
+  const isNew = !id;
+  const st = settings();
+  let d;
+  if(id) d = get(id);
+  else { const pl0 = pipeById(pipelineId || MAIN_PIPE); const s0 = openStages(pl0)[0] || pl0.stages[0]; d = {pipelineId:pl0.id, stage:s0.id, amount:st.price, deposit:st.deposit, contactId, title:'Prod', nextFollowUp:addDays(s0.follow??3)}; }
+  if(!d) return null;
+  const pl = pipeOf(d), cur = stg(d), pls = pipelines();
+  const bar = openStages(pl).concat(wonStage(pl)||[]);
+  const c = d.contactId ? get(d.contactId) : null;
+  const idx = bar.findIndex(s=>s.id===cur.id);
+  const contacts = live('contact').sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  const contract = !isNew ? live('contract').filter(k=>k.dealId===id).sort((a,b)=>b.createdAt-a.createdAt)[0] : null;
+  const solde = Math.max(0,(+d.amount||0)-(+d.deposit||0));
+  const wa = c ? waLink(c.phone) : '';
+  return sheetHead(isNew ? 'Nouveau deal' : (c ? contactName(c) : d.title)) + `
+  ${!isNew?`<div class="stagebar">${bar.map((s,i)=>`<i class="${i<=idx&&!cur.lost?'on':''}"></i>`).join('')}</div>`:''}
+  ${!isNew && c ? `<div class="btns" style="margin-bottom:12px"><button class="btn s" data-open-contact="${c.id}">Voir la fiche</button>${wa?`<a class="btn s" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}${isOpen(d)?`<button class="btn s" data-act="advance" data-id="${id}">Étape suivante →</button>`:''}</div>`:''}
+  <form id="dealform" data-id="${id||''}">
+    ${isNew || !c ? `<label class="f"><span>Contact</span><select name="contactId" required><option value="">Choisir…</option>${contacts.map(x=>`<option value="${x.id}" ${x.id===d.contactId?'selected':''}>${esc(contactName(x))}</option>`).join('')}</select></label>` : `<input type="hidden" name="contactId" value="${c.id}">`}
+    <label class="f"><span>Intitulé</span><input type="text" name="title" value="${esc(d.title)}"></label>
+    ${pls.length>1 ? `<label class="f"><span>Pipeline</span><select name="pipelineId">${pls.map(p=>`<option value="${p.id}" ${p.id===pl.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="pipelineId" value="${pl.id}">`}
+    <label class="f"><span>Étape</span><select name="stage">${stageOptions(pl, cur.id)}</select></label>
+    <div class="grid2"><label class="f"><span>Prix (€)</span><input type="number" name="amount" value="${esc(d.amount)}"></label>
+    <label class="f"><span>Acompte (€)</span><input type="number" name="deposit" value="${esc(d.deposit)}"></label></div>
+    <div class="empty" style="margin:-4px 0 6px">Solde : ${euro(solde)}</div>
+    <label class="chk"><input type="checkbox" name="depositPaid" ${d.depositPaid?'checked':''}> Acompte reçu</label>
+    <label class="chk"><input type="checkbox" name="balancePaid" ${d.balancePaid?'checked':''}> Solde reçu (passe le deal en « Paiement effectué »)</label>
+    <label class="f" style="margin-top:6px"><span>Prochaine relance</span><input type="date" name="nextFollowUp" value="${esc(d.nextFollowUp)}"></label>
+    <label class="f"><span>Description</span><textarea name="description">${esc(d.description)}</textarea></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button>${!isNew?`${isOpen(d)?`<button class="btn" type="button" data-act="lost" data-id="${id}">Marquer perdu</button>`:''}<button class="btn d" type="button" data-act="deldeal" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>
+  ${!isNew ? `<div class="sec">Contrat de prod (Portant)</div>
+  ${contract ? `<div class="note"><small>Demandé le ${esc(frDateTime(contract.createdAt))}</small>Statut : <b>${esc({pending:'En attente de synchro',sent:'Envoyé à Portant',error:'Erreur'}[contract.status]||contract.status)}</b>${contract.error?'<br>'+esc(contract.error):''}${contract.link?`<br><a href="${esc(contract.link)}" target="_blank" rel="noopener">Ouvrir le contrat</a>`:''}</div>`:''}
+  <button class="btn" data-act="contract" data-id="${id}">${contract?'Regénérer le contrat':'Générer le contrat'}</button>
+  ${!syncConfigured()?'<div class="empty">Nécessite la synchro Apps Script (Réglages).</div>':''}
+  <div class="sec">Notes du deal</div>
+  <form id="noteform" data-cid="${d.contactId}" data-did="${id}"><textarea name="body" placeholder="Ajouter une note…" style="min-height:60px"></textarea><button class="btn s" type="submit" style="margin:6px 0 10px">Ajouter la note</button></form>
+  ${live('note').filter(n=>n.dealId===id).sort((a,b)=>b.createdAt-a.createdAt).map(n=>`<div class="note"><small>${esc(frDateTime(n.createdAt))}</small>${esc(noEmo(n.body))}</div>`).join('')}
+  ` : ''}`;
+}
+function stageOptions(pl, sel){ return pl.stages.map(s=>`<option value="${s.id}" ${s.id===sel?'selected':''}>${esc(s.label)}</option>`).join(''); }
+function sheetPipe({id}){
+  const pl = pipelines().find(p=>p.id===id); if(!pl) return null;
+  const counts = {}; live('deal').filter(d=>pipeOf(d).id===pl.id).forEach(d=>{ const k=stg(d).id; counts[k]=(counts[k]||0)+1; });
+  const open = openStages(pl);
+  const row = (s, i, closing) => `<div class="stg" data-sid="${s.id}">
+    <input type="text" data-k="label" value="${esc(s.label)}" aria-label="Nom de l’étape">
+    ${closing ? `<div class="empty" style="padding-bottom:0">${s.won?'Gagné':'Perdu'} · ${counts[s.id]||0} deal${(counts[s.id]||0)>1?'s':''}</div>` : `
+    <div class="stg-meta"><label>Relance <input type="number" data-k="follow" min="0" max="365" value="${esc(s.follow??3)}"> j</label><label>Proba <input type="number" data-k="p" min="0" max="100" value="${Math.round((s.p??0)*100)}"> %</label><span>${counts[s.id]||0} deal${(counts[s.id]||0)>1?'s':''}</span></div>
+    <div class="btns"><button type="button" class="btn s" data-act="stgmove" data-dir="-1" data-id="${pl.id}" data-sid="${s.id}" ${i===0?'disabled':''} aria-label="Monter">↑</button><button type="button" class="btn s" data-act="stgmove" data-dir="1" data-id="${pl.id}" data-sid="${s.id}" ${i===open.length-1?'disabled':''} aria-label="Descendre">↓</button><button type="button" class="btn s d" data-act="stgdel" data-id="${pl.id}" data-sid="${s.id}" ${open.length<2?'disabled':''}>Supprimer</button></div>`}
+  </div>`;
+  return sheetHead('Modifier le pipeline') + `
+  <form id="pipeform" data-id="${pl.id}">
+    <label class="f"><span>Nom du pipeline</span><input type="text" data-k="name" value="${esc(pl.name)}"></label>
+    <div class="sec">Étapes en cours (dans l’ordre)</div>
+    ${open.map((s,i)=>row(s,i,false)).join('')}
+    <button type="button" class="btn s" data-act="stgadd" data-id="${pl.id}">+ Ajouter une étape</button>
+    <div class="sec">Clôture</div>
+    ${[wonStage(pl), lostStage(pl)].filter(Boolean).map(s=>row(s,0,true)).join('')}
+    <p class="empty">Les étapes de clôture se renomment mais ne se suppriment pas : elles servent à l’encaissé et au taux de conversion. « Relance » = nombre de jours avant la prochaine relance quand un deal arrive dans l’étape ; « Proba » = poids dans le pipeline pondéré. Les modifications s’enregistrent toutes seules.</p>
+  </form>
+  <div class="btns" style="margin-top:6px">${pl.id===MAIN_PIPE ? '<span class="empty">Pipeline principal : il reçoit les demandes du site et les inscriptions aux lives, il ne peut pas être supprimé.</span>' : `<button class="btn d" data-act="pipedel" data-id="${pl.id}">Supprimer ce pipeline</button>`}</div>`;
+}
+function sheetTask({id, contactId}){
+  const k = id ? get(id) : {title:'', due:today(), contactId};
+  if(!k) return null;
+  const contacts = live('contact').sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  return sheetHead(id?'Tâche':'Nouvelle tâche') + `
+  <form id="taskform" data-id="${id||''}">
+    <label class="f"><span>Tâche</span><input type="text" name="title" value="${esc(k.title)}" required autofocus></label>
+    <label class="f"><span>Échéance</span><input type="date" name="due" value="${esc(k.due)}"></label>
+    <label class="f"><span>Détails</span><textarea name="body" style="min-height:60px">${esc(k.body||'')}</textarea></label>
+    <label class="f"><span>Contact (optionnel)</span><select name="contactId"><option value="">—</option>${contacts.map(x=>`<option value="${x.id}" ${x.id===k.contactId?'selected':''}>${esc(contactName(x))}</option>`).join('')}</select></label>
+    <div class="btns"><button class="btn p" type="submit">Enregistrer</button>${id?`<button class="btn d" type="button" data-act="deltask" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>`;
+}
+function sheetCompany({id}){
+  const o = get(id); if(!o) return null;
+  const cs = live('contact').filter(c=>c.companyId===id).sort((a,b)=>contactName(a).localeCompare(contactName(b),'fr'));
+  const ig = igLink(o.instagram), web = o.website ? (/^https?:/.test(o.website)?o.website:'https://'+o.website) : '';
+  return sheetHead(o.name, `<button class="btn s" data-act="editcompany" data-id="${id}">Modifier</button>`) + `
+  <div class="s" style="color:var(--muted);margin:-6px 0 12px">${esc([o.kind,o.industry,o.city].filter(Boolean).join(' · '))}</div>
+  ${o.description?`<div style="margin-bottom:10px">${esc(o.description)}</div>`:''}
+  <div class="btns">${web?`<a class="btn" href="${esc(web)}" target="_blank" rel="noopener">Site</a>`:''}${ig?`<a class="btn" href="${ig}" target="_blank" rel="noopener">Instagram</a>`:''}${o.phone?`<button class="btn" data-act="copy" data-v="${esc(o.phone)}">Copier le n°</button>`:''}</div>
+  <div class="sec">Contacts (${cs.length})</div>
+  ${cs.map(c => `<div class="row" data-open-contact="${c.id}"><div class="av">${esc(initials(contactName(c)))}</div><div class="main"><div class="t">${esc(contactName(c))}</div><div class="s">${esc(contactSub(c))}</div></div></div>`).join('') || '<div class="empty">Aucun contact lié. Lie un contact depuis sa fiche (Modifier → Entreprise).</div>'}
+  ${o.notes?`<div class="sec">Notes</div><div class="note">${esc(o.notes)}</div>`:''}`;
+}
+function sheetEditCompany({id}){
+  const o = id ? get(id) : {};
+  if(id && !o) return null;
+  return sheetHead(id?'Modifier l’entreprise':'Nouvelle entreprise') + `
+  <form id="companyform" data-id="${id||''}">
+    <label class="f"><span>Nom</span><input type="text" name="name" value="${esc(o.name)}" required autofocus></label>
+    <div class="grid2"><label class="f"><span>Type (partenaire, studio…)</span><input type="text" name="kind" value="${esc(o.kind)}"></label>
+    <label class="f"><span>Ville</span><input type="text" name="city" value="${esc(o.city)}"></label></div>
+    <label class="f"><span>Description</span><textarea name="description" style="min-height:60px">${esc(o.description)}</textarea></label>
+    <div class="grid2"><label class="f"><span>Site web</span><input type="text" name="website" value="${esc(o.website)}"></label>
+    <label class="f"><span>Instagram</span><input type="text" name="instagram" value="${esc(o.instagram)}"></label></div>
+    <label class="f"><span>Téléphone</span><input type="tel" name="phone" value="${esc(o.phone)}"></label>
+    <div class="btns" style="margin-top:10px"><button class="btn p" type="submit">Enregistrer</button>${id?`<button class="btn d" type="button" data-act="delcompany" data-id="${id}">Supprimer</button>`:''}</div>
+  </form>`;
+}
+function sheetQuick(){
+  return sheetHead('Ajouter') + `<div class="btns" style="flex-direction:column">
+  <button class="btn p" data-act="newcontact">Nouveau contact (après un live)</button>
+  <button class="btn" data-act="newdeal">Nouveau deal</button>
+  <button class="btn" data-act="newtask">Nouvelle tâche</button></div>`;
+}
+function sheetConfirm({title, text, ok, onOk}){
+  UI._confirm = onOk;
+  return sheetHead(title) + `<p>${esc(text)}</p><div class="btns"><button class="btn d" data-act="confirmok">${esc(ok||'Confirmer')}</button><button class="btn" data-act="close">Annuler</button></div>`;
+}
+function sheetText({title, text}){
+  return sheetHead(title) + `<p class="empty">Copie ce contenu et garde-le en lieu sûr.</p><textarea class="mono" style="min-height:240px" readonly>${esc(text)}</textarea><div class="btns" style="margin-top:8px"><button class="btn p" data-act="copyta">Copier</button></div>`;
+}
+function confirmBox(title, text, ok, onOk){ openSheet('confirm',{title,text,ok,onOk}); }
+
+/* ---------- actions ---------- */
+async function setStage(d, stage){
+  const pl = pipeOf(d);
+  const s = pl.stages.find(x=>x.id===stage); if(!s) return;
+  const patch = {...d, pipelineId:pl.id, stage};
+  if(s.won){ patch.balancePaid = true; patch.depositPaid = true; patch.closedAt = now(); patch.nextFollowUp=''; }
+  else if(s.lost){ patch.closedAt = now(); patch.nextFollowUp=''; }
+  else { patch.nextFollowUp = addDays(s.follow??3); patch.closedAt=null; }
+  await save(patch);
+  await save({id:uid(), type:'note', contactId:d.contactId, dealId:d.id, body:`Étape → ${s.label}`});
+  toast(s.label);
+  refresh();
+}
+function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
+async function copy(text){ try{ await navigator.clipboard.writeText(text); toast('Copié'); }catch(e){ openSheet('text',{title:'Copier',text}); } }
+
+/* Sur ordi : les liens vers une discussion Instagram s'ouvrent dans une petite fenêtre (Instagram interdit l'intégration dans une autre page).
+   Sur téléphone : l'app Instagram s'ouvre directement sur la discussion. */
+function igPopup(url){
+  const w = 430, h = Math.min(820, (screen.availHeight||900) - 60);
+  const left = (screen.availLeft||0) + (screen.availWidth||1400) - w - 24, top = (screen.availTop||0) + Math.max(20, (screen.availHeight||900) - h - 40);
+  const win = window.open(url, 'klxt-insta', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+  if(!win) return false; try{ win.focus(); }catch(_){} return true;
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]'); if(!a) return;
+  if(!/^https:\/\/(ig\.me\/m\/|www\.instagram\.com\/direct\/)/.test(a.href)) return;
+  if(!matchMedia('(hover:hover) and (pointer:fine)').matches || innerWidth < 700) return;
+  if(igPopup(a.href)) e.preventDefault();
+}, true);
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act],[data-go],[data-open-deal],[data-open-contact],[data-open-task]');
+  if(!el) return;
+  if(el.dataset.act==='scrim'){ if(e.target===el) closeSheet(); return; }
+  if(el.dataset.go){ e.preventDefault(); UI.sheets=[]; renderSheet(); return go(el.dataset.go); }
+  if(el.dataset.openDeal && !el.dataset.act){ return openSheet('deal',{id:el.dataset.openDeal}); }
+  if(el.dataset.openContact && !el.dataset.act){ return openSheet('contact',{id:el.dataset.openContact}); }
+  if(el.dataset.openTask){ return openSheet('task',{id:el.dataset.openTask}); }
+  const a = el.dataset.act, id = el.dataset.id;
+  switch(a){
+    case 'close': return closeSheet();
+    case 'sync': return syncNow(true);
+    case 'syncfull': await saveMeta({lastServerTs:0}); [...DB.map.values()].forEach(r=>{ r._dirty=1; }); await Store.putMany([...DB.map.values()]); return syncNow(true);
+    case 'quickadd': return openSheet('quick');
+    case 'newcontact': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('editContact',{});
+    case 'editcontact': return openSheet('editContact',{id});
+    case 'mergepick': return openSheet('mergePick',{id, q:''});
+    case 'mergewith': { const keep = get(el.dataset.keep), other = get(id); if(!keep||!other) return;
+      return confirmBox('Fusionner ces deux fiches ?', `« ${contactName(other)} » sera fusionnée dans « ${contactName(keep)} ». Ses deals, tâches, notes et DM passeront sur la fiche gardée. Impossible d’annuler.`, 'Fusionner', async () => { await mergeTwo(keep.id, other.id); UI.sheets=[]; openSheet('contact',{id:keep.id}); render(); }); }
+    case 'newdeal': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('deal',{contactId:el.dataset.cid, pipelineId:el.dataset.pid});
+    case 'newtask': if(UI.sheets.at(-1)?.kind==='quick') UI.sheets.pop(); return openSheet('task',{contactId:el.dataset.cid});
+    case 'cfilter': UI.contactFilter=el.dataset.v; return render();
+    case 'opencompany': e.preventDefault(); return openSheet('company',{id});
+    case 'newcompany': return openSheet('editCompany',{});
+    case 'editcompany': return openSheet('editCompany',{id});
+    case 'delcompany': { const o=get(id); if(!o) return; if(!confirm(`Supprimer « ${o.name} » ? Les contacts sont conservés.`)) return;
+      for(const c of live('contact').filter(c=>c.companyId===id)) await save({...c, companyId:''});
+      await save({...o, deleted:true}); UI.sheets=[]; renderSheet(); render(); toast('Entreprise supprimée'); return; }
+    case 'tfilter': UI.taskFilter=el.dataset.v; return render();
+    case 'dmfilter': UI.dmFilter=el.dataset.v; return render();
+    case 'opendm': igLive(true); return openSheet('dm',{id});
+    case 'dmrefresh': if(!syncConfigured()) return toast('Configure la synchro dans Réglages'); Sync.igForce = true; toast('Lecture des DM…'); return syncNow(true);
+    case 'dmdone': { const m=get(id); if(!m) return; await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false}); toast('DM marqué comme traité'); return refresh(); }
+    case 'dmalldone': { const l = live('dm').filter(dmWaiting); return confirmBox(`Marquer ${l.length} conversation${l.length>1?'s':''} comme traitée${l.length>1?'s':''} ?`, 'Elles quittent « À répondre » et y reviennent dès que la personne t’écrit un nouveau message.', 'Tout marquer', async () => { await saveMany(l.map(m => ({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false}))); toast('✓ Conversations marquées comme traitées'); refresh(); }); }
+    case 'dmoutdel': { e.preventDefault(); await remove(id); renderSheet(); return; }
+    case 'dmundo': { const m=get(id); if(!m) return; await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt:0, forceWaiting:true}); toast('Remis dans « À répondre »'); return refresh(); }
+    case 'dmdeal': { const m=get(id); if(!m) return; let c = dmContact(m);
+      if(!c){ c = await save({id:uid(), type:'contact', instagram: m.username?'@'+m.username:'', source:'instagram', tags:'DM Insta'}); }
+      return openSheet('deal',{contactId:c.id}); }
+    case 'closed': UI.showClosed = el.dataset.v==='1'; return render();
+    case 'orphans': e.preventDefault(); UI.contactFilter='nodeal'; return go('contacts');
+    case 'toggletask': { const k=get(id); if(k){ await save({...k, done:el.checked, doneAt: el.checked?now():null}); refresh(); } return; }
+    case 'followed': { const d=get(id); if(!d) return; await save({...d, nextFollowUp:addDays(stg(d).follow||3)}); await save({id:uid(),type:'note',contactId:d.contactId,dealId:d.id,body:'Relance faite'}); toast('Relance notée, prochaine le '+frDate(addDays(stg(d).follow||3))); return refresh(); }
+    case 'advance': { const d=get(id); if(!d) return; const pl=pipeOf(d), op=openStages(pl); const i=op.findIndex(s=>s.id===stg(d).id); const next = i>=0 && i<op.length-1 ? op[i+1].id : (wonStage(pl)||op[op.length-1]).id; return setStage(d, next); }
+    case 'lost': { const d=get(id); if(d){ const l=lostStage(pipeOf(d)); if(l) await setStage(d,l.id); } return; }
+    case 'pipesel': UI.pipeId=el.dataset.v; await saveMeta({pipeView:el.dataset.v}); return render();
+    case 'pipeedit': return openSheet('pipe',{id});
+    case 'pipenew': {
+      const pls = pipelines();
+      if(!live('pipeline').some(p=>p.id===MAIN_PIPE)) await savePipe(DEFAULT_PIPELINE);   // fige le pipeline par défaut avant d'en ajouter un
+      const sid = () => 's-'+uid().slice(0,8);
+      const np = await savePipe({id:'pl-'+uid().slice(0,8), name:'Nouveau pipeline', order:Math.max(0,...pls.map(p=>p.order||0))+1,
+        stages:[{id:sid(),label:'Premier contact',p:.1,follow:3},{id:sid(),label:'Proposition envoyée',p:.5,follow:3},{id:sid(),label:'Gagné',p:1,won:true},{id:sid(),label:'Perdu',p:0,lost:true}]});
+      UI.pipeId=np.id; await saveMeta({pipeView:np.id}); render(); return openSheet('pipe',{id:np.id}); }
+    case 'stgadd': { const pl=pipeById(id); const op=openStages(pl); await savePipe({...pl, stages:[...op, {id:'s-'+uid().slice(0,8), label:'Nouvelle étape', p:op.length?op[op.length-1].p||.5:.5, follow:3}, ...pl.stages.filter(s=>s.won||s.lost)]}); renderSheet(); const ins=[...document.querySelectorAll('#pipeform .stg input[data-k=label]')]; const last=ins[ins.length-3]; if(last){ last.focus(); last.select(); } return render(); }
+    case 'stgmove': { const pl=pipeById(id); const op=[...openStages(pl)]; const i=op.findIndex(s=>s.id===el.dataset.sid), j=i+(+el.dataset.dir); if(i<0||j<0||j>=op.length) return; [op[i],op[j]]=[op[j],op[i]]; await savePipe({...pl, stages:[...op, ...pl.stages.filter(s=>s.won||s.lost)]}); renderSheet(); return render(); }
+    case 'stgdel': { const pl=pipeById(id); const op=openStages(pl); const i=op.findIndex(s=>s.id===el.dataset.sid); if(i<0 || op.length<2) return;
+      const target = op[i>0?i-1:1]; const moved = live('deal').filter(d=>pipeOf(d).id===pl.id && stg(d).id===op[i].id);
+      const doIt = async () => { if(moved.length) await saveMany(moved.map(d=>({...d, pipelineId:pl.id, stage:target.id}))); await savePipe({...pl, stages:pl.stages.filter(s=>s.id!==op[i].id)}); renderSheet(); render(); toast('Étape supprimée'); };
+      if(!moved.length) return doIt();
+      return confirmBox(`Supprimer « ${op[i].label} » ?`, `${moved.length} deal${moved.length>1?'s seront déplacés':' sera déplacé'} vers « ${target.label} ».`, 'Supprimer', doIt); }
+    case 'pipedel': { const pl=pipeById(id); if(pl.id===MAIN_PIPE) return; const main=pipeById(MAIN_PIPE); const s0=openStages(main)[0];
+      const moved = live('deal').filter(d=>d.pipelineId===pl.id);
+      return confirmBox(`Supprimer « ${pl.name} » ?`, moved.length ? `${moved.length} deal${moved.length>1?'s seront déplacés':' sera déplacé'} dans « ${main.name} » (les deals clôturés gardent leur statut gagné/perdu).` : 'Ce pipeline est vide.', 'Supprimer', async () => {
+        if(moved.length) await saveMany(moved.map(d => { const s=stg(d); return {...d, pipelineId:main.id, stage: s.won ? wonStage(main).id : s.lost ? lostStage(main).id : s0.id}; }));
+        await remove(pl.id); UI.pipeId=main.id; await saveMeta({pipeView:main.id}); UI.sheets=[]; renderSheet(); render(); toast('Pipeline supprimé'); }); }
+    case 'copy': return copy(el.dataset.v);
+    case 'copyta': { const ta = el.closest('.sheet').querySelector('textarea'); ta.select(); return copy(ta.value); }
+    case 'delnote': e.preventDefault(); await remove(id); return refresh();
+    case 'delcontact': return confirmBox('Supprimer ce contact ?','Ses deals, tâches et notes resteront mais sans contact associé.','Supprimer', async () => { await remove(id); UI.sheets=[]; renderSheet(); render(); toast('Contact supprimé'); });
+    case 'deldeal': return confirmBox('Supprimer ce deal ?','Cette action est synchronisée sur tous tes appareils.','Supprimer', async () => { await remove(id); UI.sheets.pop(); UI.sheets.pop(); renderSheet(); render(); toast('Deal supprimé'); });
+    case 'deltask': await remove(id); closeSheet(); return;
+    case 'newcontent': return openSheet('content',{contactId:el.dataset.cid});
+    case 'newpost': { const c = el.dataset.cid && get(el.dataset.cid); return openSheet('post',{prefill: c ? {contactId:c.id, collaborators: igHandle(c.instagram)?'@'+igHandle(c.instagram):''} : {}}); }
+    case 'postfromcontent': { const x = get(id); if(!x) return; const c = get(x.contactId); return openSheet('post',{prefill:{contactId:x.contactId, contentId:x.id, caption:x.title||'', collaborators: c && igHandle(c.instagram)?'@'+igHandle(c.instagram):''}}); }
+    case 'openpost': if(e.target.closest('a[href]')) return; return openSheet('post',{id});
+    case 'pickfile': { if(UI.sheets.at(-1)?.kind==='post') readPostForm(); const fp=$('#mediapick'); fp.value=''; fp.click(); return; }
+    case 'medialib': if(UI.sheets.at(-1)?.kind==='post') readPostForm(); return openSheet('media',{});
+    case 'pickmedia': { const f = (UI.media?.files||[]).find(x=>x.id===id); if(!f) return; const top = postComposer();
+      if(!top){ UI.sheets.pop(); openSheet('post',{prefill:{mediaId:f.id, mediaName:f.name, mediaMime:f.mime, mediaSize:f.size}}); return; }
+      Object.assign(top.d, {mediaId:f.id, mediaName:f.name, mediaMime:f.mime, mediaSize:f.size}); while(UI.sheets.at(-1)!==top) UI.sheets.pop(); return renderSheet(); }
+    case 'addcollab': case 'addtag': { readPostForm(); const top = postComposer(); const k = a==='addcollab'?'collaborators':'userTags'; const l = handles(top.d[k]); if(!l.includes(el.dataset.v)) l.push(el.dataset.v); top.d[k] = l.map(h=>'@'+h).join(' '); return renderSheet(); }
+    case 'postcancel': { const p = get(id); if(!p) return; await save({...p, status:'draft'}); const top = postComposer(); if(top) top.d = {...get(id), when:'later'}; renderSheet(); render(); toast('Programmation annulée : le post repasse en brouillon'); return; }
+    case 'delpost': return confirmBox('Supprimer ce post ?', 'Il disparaît du CRM (la vidéo reste dans ton dossier Drive' + (get(id)?.status==='published'?', et le post reste sur Instagram':'') + ').', 'Supprimer', async () => { await remove(id); const t = postComposer(); if(t) UI.sheets.splice(UI.sheets.indexOf(t),1); renderSheet(); render(); toast('Post supprimé'); });
+    case 'opencontent': if(e.target.closest('a.clink')) return; return openSheet('content',{id});
+    case 'ctnew': return openSheet('ctSend',{cid:id});
+    case 'ctsend': return openSheet('ctSend',{cid:id, ctk:el.dataset.kind});
+    case 'newcontract': return openSheet('newContract',{ctk:UI.ctKind});
+    case 'newlive': return openSheet('live',{});
+    case 'convtab': UI.convTab[el.dataset.cid] = el.dataset.tab; return renderSheet();
+    case 'mailreload': { const c = get(el.dataset.cid); if(c){ mailLoad(c, true); renderSheet(); } return; }
+    case 'editlive': return openSheet('live',{id});
+    case 'newctype': return openSheet('ctype',{});
+    case 'editctype': return openSheet('ctype',{id});
+    case 'delctype': return confirmBox('Supprimer ce type de contrat ?','Les contrats déjà envoyés restent dans Portant et sur les fiches.','Supprimer', async () => { await remove(id); UI.sheets=[]; renderSheet(); render(); toast('Type supprimé'); });
+    case 'delcontent': return confirmBox('Supprimer ce contenu ?','Il disparaîtra de la fiche sur tous tes appareils.','Supprimer', async () => { await remove(id); UI.sheets.pop(); renderSheet(); render(); toast('Contenu supprimé'); });
+    case 'confirmok': { const fn = UI._confirm; UI.sheets.pop(); renderSheet(); if(fn) await fn(); return; }
+    case 'contract': return requestContract(id);
+    case 'export': return exportData();
+    case 'mergedups': { await mergeDuplicates(); return render(); }
+    case 'import': { const fp=$('#filepick'); fp.value=''; fp.accept='.json,.csv,application/json,text/csv'; fp.click(); return; }
+    case 'wipe': return confirmBox('Tout effacer ?','Supprime toutes les données de CET appareil (pas celles déjà synchronisées sur ta Google Sheet).','Tout effacer', async () => { await Store.clear(); DB.map.clear(); DB.meta={}; render(); toast('Données effacées'); });
+  }
+});
+document.addEventListener('input', e => {
+  if(e.target.closest('#postform')){ readPostForm(); if(e.target.name==='caption'){ const n=$('#capn'); if(n) n.textContent = e.target.value.length+' / 2200'; } }
+  if(e.target.id==='cq'){ UI.contactQuery = e.target.value; UI._focusSearch = true; render(); }
+  if(e.target.id==='mq'){ const top = UI.sheets.at(-1); if(top){ top.q = e.target.value; const pos = e.target.selectionStart; renderSheet(); const i=$('#mq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } }
+});
+document.addEventListener('change', async e => {
+  if(e.target.name==='kind' && e.target.closest('.kinds')){ e.target.closest('label').classList.toggle('on', e.target.checked); return; }
+  if(e.target.id==='ctkind'){ UI.ctKind = e.target.value; render(); return; }
+  if(e.target.name==='slot' && e.target.form && e.target.form.id==='ctsendform'){ const top = UI.sheets[UI.sheets.length-1]; if(top) top.slot = e.target.value; return; }
+  if(e.target.name==='kind' && e.target.form && e.target.form.id==='ctsendform'){ const top = UI.sheets[UI.sheets.length-1]; if(top){ top.ctk = e.target.value; top.refresh = true; renderSheet(); } return; }
+  if(e.target.id==='ckind'){ UI.contactKind = e.target.value; render(); return; }
+  if(e.target.closest('#postform')){
+    if(e.target.name==='locationId' && e.target.value==='__new'){ readPostForm(); e.target.value = postComposer()?.d.locationId||''; return openSheet('place',{}); }
+    readPostForm(); if(['when','contactId'].includes(e.target.name)) renderSheet(); return;
+  }
+  if(e.target.closest('#dealform') && e.target.name==='stage'){
+    const f = e.target.closest('form'); const pl = pipeById(f.pipelineId.value);
+    if(!f.dataset.id) { const st=pl.stages.find(s=>s.id===e.target.value); if(st && !st.won && !st.lost) f.nextFollowUp.value = addDays(st.follow??3); return; }
+    const d = get(f.dataset.id); if(d && stg(d).id!==e.target.value) await setStage(d, e.target.value);
+  }
+  if(e.target.closest('#dealform') && e.target.name==='pipelineId'){
+    const f = e.target.closest('form'); const pl = pipeById(e.target.value); const s0 = openStages(pl)[0] || pl.stages[0];
+    if(!f.dataset.id){ f.stage.innerHTML = stageOptions(pl, s0.id); f.nextFollowUp.value = addDays(s0.follow??3); return; }
+    const d = get(f.dataset.id); if(!d || pipeOf(d).id===pl.id) return;
+    const cs = stg(d); const target = cs.won ? wonStage(pl) : cs.lost ? lostStage(pl) : s0;
+    await save({...d, pipelineId:pl.id, stage:target.id, nextFollowUp: (cs.won||cs.lost) ? d.nextFollowUp : addDays(target.follow??3)});
+    await save({id:uid(), type:'note', contactId:d.contactId, dealId:d.id, body:`Déplacé dans le pipeline « ${pl.name} » → ${target.label}`});
+    toast('Deal déplacé dans « '+pl.name+' »'); renderSheet(); render();
+  }
+  if(e.target.closest('#pipeform')){
+    const f = e.target.closest('form'); const pl = pipelines().find(p=>p.id===f.dataset.id); if(!pl) return;
+    const stages = pl.stages.map(s => { const el = f.querySelector(`[data-sid="${s.id}"]`); if(!el) return s; const g = k => el.querySelector(`[data-k="${k}"]`);
+      const out = {...s, label: g('label').value.trim() || s.label};
+      if(g('follow')) out.follow = Math.max(0, Math.round(+g('follow').value||0));
+      if(g('p')) out.p = Math.min(100, Math.max(0, +g('p').value||0))/100;
+      return out; });
+    await savePipe({...pl, name: f.querySelector('[data-k=name]').value.trim() || pl.name, stages});
+    render();   // la fiche reste ouverte telle quelle pour ne pas perdre la saisie en cours
+  }
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, fd = Object.fromEntries(new FormData(f).entries());
+  if(f.id==='contactform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'contact'};
+    const rec = await save({...base, artist:fd.artist.trim(), name:fd.name.trim(), phone:fd.phone.trim(), instagram:fd.instagram.trim(), email:fd.email.trim(), tiktok:(fd.tiktok||'').trim(), youtube:(fd.youtube||'').trim(), city:(fd.city||'').trim(), website:(fd.website||'').trim(), style:(fd.style||'').trim(), companyId:fd.companyId||'', kinds:[...f.querySelectorAll('input[name=kind]:checked')].map(x=>x.value), source:fd.source});
+    if(!f.dataset.id && fd.withDeal){ const st=settings(); const pl=pipeById(MAIN_PIPE); const s0=openStages(pl)[0]||pl.stages[0]; await save({id:uid(), type:'deal', contactId:rec.id, title:'Prod', pipelineId:pl.id, stage:s0.id, amount:st.price, deposit:st.deposit, nextFollowUp:addDays(s0.follow??3)}); }
+    UI.sheets.pop(); if(!f.dataset.id) UI.sheets.push({kind:'contact', id:rec.id, refresh:true});
+    renderSheet(); render(); toast('Contact enregistré');
+  }
+  if(f.id==='dealform'){
+    if(!fd.contactId){ return toast('Choisis un contact'); }
+    const old = f.dataset.id ? get(f.dataset.id) : null;
+    const base = old || {id:uid(), type:'deal', source:'manuel'};
+    let rec = {...base, contactId:fd.contactId, title:fd.title.trim()||'Prod', amount:+fd.amount||0, deposit:+fd.deposit||0, depositPaid:!!fd.depositPaid, balancePaid:!!fd.balancePaid, nextFollowUp:fd.nextFollowUp, description:fd.description, pipelineId: old ? (old.pipelineId||MAIN_PIPE) : fd.pipelineId, stage: old ? old.stage : fd.stage};
+    if(rec.balancePaid && !stg(rec).won){ const w=wonStage(pipeOf(rec)); if(w) rec.stage=w.id; rec.depositPaid=true; rec.closedAt=now(); rec.nextFollowUp=''; }
+    rec = await save(rec);
+    UI.sheets.pop(); if(!old) UI.sheets.push({kind:'deal', id:rec.id, refresh:true});
+    renderSheet(); render(); toast('Deal enregistré');
+  }
+  if(f.id==='companyform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'company'};
+    const rec = await save({...base, name:fd.name.trim(), kind:fd.kind.trim(), city:fd.city.trim(), description:fd.description.trim(), website:fd.website.trim(), instagram:fd.instagram.trim(), phone:fd.phone.trim()});
+    UI.sheets.pop(); if(!f.dataset.id) UI.sheets.push({kind:'company', id:rec.id, refresh:true});
+    renderSheet(); render(); toast('Entreprise enregistrée'); return;
+  }
+  if(f.id==='newctform'){
+    const who = (fd.who||'').trim(); const mail = (who.match(/—\s*(\S+@\S+)\s*$/)||[])[1];
+    const c = live('contact').find(x => mail ? (x.email||'').toLowerCase()===mail.toLowerCase() : contactName(x).toLowerCase()===who.toLowerCase());
+    if(!c) return toast('Choisis un contact de la liste');
+    UI.sheets.pop(); renderSheet(); return sendContract(c.id, fd.kind);
+  }
+  if(f.id==='liveform'){
+    const num = (fd.num||'').trim().replace(/^n°\s*/i,''); if(!num || !fd.date) return toast('Indique le numéro et la date');
+    const hm = s => { const m = String(s||'').trim().match(/^(\d{1,2})\s*[:hH]\s*(\d{2})?$/); return m ? m[1].padStart(2,'0')+':'+(m[2]||'00') : String(s||'').trim(); };
+    const base = f.dataset.id ? get(f.dataset.id) : {id:'sljslot-new-'+uid(), type:'sljslot', slot:''};
+    const titre = /\d+\s*$/.test(base.titre||'') || !base.titre ? 'Street Live Jam '+num : base.titre;
+    await save({...base, num, titre, date:frYmd(fd.date), debut:hm(fd.debut), fin:hm(fd.fin), lieu:(fd.lieu||'').trim(), infos:(fd.infos||'').trim() || (f.dataset.id ? base.infos||'' : ''), edit:true});
+    closeSheet(); syncNow(); toast('Live enregistré'); return;
+  }
+  if(f.id==='ctsendform'){
+    const cid = f.dataset.id, kind = fd.kind; let extra = {};
+    if(kind==='slj'){
+      if(fd.slot){ const x = get(fd.slot); if(!x) return toast('Choisis la SLJ'); extra = {liveNum:x.num, liveDate:x.date, slot:x.slot}; }
+      else { const num = (fd.num||'').trim().replace(/^n°\s*/i,''); if(!num || !fd.date) return toast('Indique le numéro et la date de la SLJ'); extra = {liveNum:num, liveDate:frYmd(fd.date)}; }
+    }
+    if(!/\S+@\S+\.\S+/.test((get(cid)||{}).email||'')) return toast('Ajoute d’abord son e-mail (bouton Modifier)');
+    closeSheet(); return sendContract(cid, kind, extra);
+  }
+  if(f.id==='ctypeform'){
+    const folderId = (fd.folder||'').split(/[\s,;]+/).filter(Boolean).map(x => (x.match(/folders\/([\w-]{10,})/)||x.match(/[?&]id=([\w-]{10,})/)||[])[1] || x).join(',');
+    const id = f.dataset.id || ('ct-'+uid());
+    const base = get(id) || ctypeById(id) || {};
+    const rec = {...base, id, type:'ctype', name:fd.name.trim(), short:(fd.short||'').trim(), tab:(fd.tab||'').trim() || base.tab || ('Contrats '+((fd.short||'').trim()||fd.name.trim())).slice(0,90), folderId, webhook: fd.webhook!==undefined ? (fd.webhook||'').trim() : (base.webhook||''), off:!!fd.off};
+    delete rec.builtin; delete rec.note;
+    await save(rec); closeSheet(); syncNow(); toast('Type de contrat enregistré'); return;
+  }
+  if(f.id==='taskform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'task', done:false};
+    await save({...base, title:fd.title.trim(), due:fd.due, body:(fd.body||'').trim(), contactId:fd.contactId||null});
+    closeSheet(); toast('Tâche enregistrée');
+  }
+  if(f.id==='postform'){
+    readPostForm(); const top = postComposer(); if(!top) return; const d = top.d;
+    const goPub = (e.submitter && e.submitter.value) !== 'draft';
+    let scheduledAt = 0;
+    if(goPub){
+      if(!d.mediaId) return toast(UI.upload ? 'Attends la fin de l’envoi du média' : 'Ajoute une vidéo ou une photo');
+      if(handles(d.collaborators).length>3) return toast('3 collaborateurs maximum');
+      if(d.when==='later'){ scheduledAt = new Date(d.at).getTime(); if(!scheduledAt || scheduledAt < now()+2*60e3) return toast('Choisis une date dans le futur (au moins 2 min)'); }
+      if(!syncConfigured()) return toast('Configure la synchro dans Réglages');
+    }
+    const base = d.id ? (get(d.id)||{}) : {id:uid(), type:'post'};
+    const rec = {...base, ...d, id:base.id, type:'post', kind: isVid(d.mediaMime)?'reel':'photo', scheduledAt, status: goPub?'queued':'draft', error:''};
+    delete rec.at; delete rec._dirty;
+    await save(rec);
+    UI.sheets.splice(UI.sheets.indexOf(top), 1); renderSheet(); render();
+    toast(!goPub ? 'Brouillon enregistré' : scheduledAt ? 'Programmé le '+frDateTime(scheduledAt) : 'Envoi à Instagram… (1 à 5 min)');
+    if(goPub) syncNow(); return;
+  }
+  if(f.id==='placeform'){
+    const raw = String(fd.fb||'').trim(); const m = raw.match(/(?:[?&]id=|^|\/)(\d{6,})(?:\D|$)/);
+    if(!m) return toast('Il faut l’ID de la page (une suite de chiffres) : voir l’aide ci-dessous');
+    await save({id:uid(), type:'place', name:fd.name.trim(), fbId:m[1]});
+    UI.sheets.pop(); const top = postComposer(); if(top) top.d.locationId = m[1]; renderSheet(); toast('Lieu ajouté'); return;
+  }
+  if(f.id==='contentform'){
+    const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'content', contactId:f.dataset.cid};
+    await save({...base, title:(fd.title||'').trim(), kind:fd.kind, status:fd.status, date:fd.date||'', url:(fd.url||'').trim(), body:(fd.body||'').trim()});
+    closeSheet(); toast('Contenu enregistré'); return;
+  }
+  if(f.id==='dmreply'){
+    const m = get(f.dataset.id); const text = (fd.text||'').trim(); if(!m || !text) return;
+    await save({id:uid(), type:'dmout', convId:m.convId, dmId:m.id, igsid:m.igsid||'', username:m.username||'', text, status:'pending'});
+    await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false});
+    renderSheet(); render();
+    toast(syncConfigured() ? (navigator.onLine ? 'Envoi…' : 'Hors ligne : envoi à la reconnexion') : 'Configure la synchro pour envoyer');
+    syncNow(); return;
+  }
+  if(f.id==='noteform'){
+    if(!fd.body.trim()) return;
+    await save({id:uid(), type:'note', contactId:f.dataset.cid, dealId:f.dataset.did||null, body:fd.body.trim()});
+    renderSheet();
+  }
+  if(f.id==='syncform'){
+    await saveMeta({sync:{url:fd.url.trim(), key:fd.key.trim()}});
+    if(!syncConfigured()){ render(); return toast('Synchro désactivée'); }
+    try{ const r = await api({action:'ping'}); toast('Connecté ✓ '+(r.sheet||'')); await syncNow(); }catch(err){ toast('Échec : '+err.message); }
+    render();
+  }
+  if(f.id==='prefsform'){
+    await saveMeta({settings:{...settings(), price:+fd.price||0, deposit:+fd.deposit||0}}); toast('Enregistré');
+  }
+});
+
+async function requestContract(dealId){
+  const d = get(dealId); if(!d) return;
+  const c = get(d.contactId);
+  if(!c) return toast('Associe d’abord un contact au deal');
+  const missing = [!c.name&&'nom complet', !c.email&&'email'].filter(Boolean);
+  const go2 = async () => {
+    const st = settings();
+    const payload = {
+      ref: d.id.slice(0,8), date: new Date().toLocaleDateString('fr-FR'),
+      artiste: c.artist||'', nom_complet: c.name||'', email: c.email||'', telephone: c.phone||'', instagram: c.instagram||'',
+      prod: d.title||'Prod', prix: +d.amount||0, acompte: +d.deposit||0, solde: Math.max(0,(+d.amount||0)-(+d.deposit||0)), producteur: st.ownerName
+    };
+    await save({id:uid(), type:'contract', dealId:d.id, contactId:c.id, status:'pending', payload});
+    if(d.stage!=='contrat' && isOpen(d)) await setStage(get(d.id), 'contrat'); else refresh();
+    toast(syncConfigured() ? (navigator.onLine ? 'Contrat demandé, envoi à Portant…' : 'Contrat en attente : envoi à la reconnexion') : 'Contrat en attente : configure la synchro');
+    syncNow();
+  };
+  if(missing.length) return confirmBox('Infos manquantes', `Il manque : ${missing.join(', ')}. Le contrat sera généré avec des champs vides. Continuer ?`, 'Continuer', go2);
+  go2();
+}
+
+function exportData(){
+  const data = {app:'klxt-crm', version:APP_VERSION, exportedAt:new Date().toISOString(), records:[...DB.map.values()].map(({_dirty,...r})=>r)};
+  const text = JSON.stringify(data);
+  try{
+    const blob = new Blob([text],{type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `klxt-crm-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>openSheet('text',{title:'Sauvegarde', text}), 400);
+  }catch(e){ openSheet('text',{title:'Sauvegarde', text}); }
+}
+function parseCSV(text){
+  const rows=[]; let row=[], cell='', q=false;
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else q=false; } else cell+=ch; }
+    else if(ch==='"') q=true; else if(ch===','||ch===';'){ row.push(cell); cell=''; } else if(ch==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; } else if(ch!=='\r') cell+=ch; }
+  if(cell||row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+$('#mediapick').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if(f) uploadFile(f); });
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('.drop'); if(z || UI.view==='posts' || postComposer()){ e.preventDefault(); document.querySelectorAll('.drop').forEach(x=>x.classList.toggle('over', x===z)); } });
+document.addEventListener('dragleave', e => { if(e.target.classList && e.target.classList.contains('drop')) e.target.classList.remove('over'); });
+document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(!f) return; if(UI.view==='posts' || postComposer() || UI.sheets.at(-1)?.kind==='media'){ e.preventDefault(); document.querySelectorAll('.drop').forEach(x=>x.classList.remove('over')); if(UI.sheets.at(-1)?.kind==='post') readPostForm(); uploadFile(f); } });
+$('#filepick').addEventListener('change', async e => {
+  const file = e.target.files[0]; if(!file) return;
+  const text = await file.text();
+  try{
+    let recs = [];
+    if(/^\s*[{[]/.test(text)){
+      const j = JSON.parse(text); recs = Array.isArray(j) ? j : (j.records||[]);
+      recs = recs.filter(r => r && r.id && r.type);
+      const fresh = recs.filter(r => { const cur=DB.map.get(r.id); return !cur || (r.updatedAt||0) > (cur.updatedAt||0); });
+      await saveMany(fresh);
+      toast(`${fresh.length} élément(s) importé(s)`);
+      await mergeDuplicates({silent:true});
+    } else {
+      const rows = parseCSV(text); const h = rows.shift().map(x=>x.trim().toLowerCase());
+      const col = (...names) => h.findIndex(x => names.includes(x));
+      const iF=col('first name','prénom','firstname'), iL=col('last name','nom','lastname'), iE=col('email','e-mail'), iP=col('phone number','téléphone','phone','numéro de téléphone','mobile phone number');
+      const existing = new Set(live('contact').flatMap(c=>[c.email,c.phone].filter(Boolean).map(s=>s.toLowerCase())));
+      rows.forEach(r => { const first=(r[iF]||'').trim(), last=(r[iL]||'').trim(); let email=(r[iE]||'').trim(); const phone=(r[iP]||'').trim(); if(/^unkn?own\d*@/i.test(email)) email='';
+        if(!first && !last && !email && !phone) return; if((email && existing.has(email.toLowerCase())) || (phone && existing.has(phone.toLowerCase()))) return;
+        recs.push({id:uid(), type:'contact', name:[first,last].filter(Boolean).join(' '), email, phone, source:'hubspot'}); });
+      await saveMany(recs); toast(`${recs.length} contact(s) importé(s)`);
+      await mergeDuplicates({silent:true});
+    }
+    render();
+  }catch(err){ toast('Import impossible : '+err.message); }
+});
+
+/* ---------- boot ---------- */
+
+/* ---------- fond liquide : suit le défilement avec un léger étirement ---------- */
+(function liquidBg(){
+  const root = document.body.style; let target = 0, cur = 0, last = 0, raf = 0;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function tick(){
+    cur += (target - cur) * 0.12;
+    const vel = cur - last; last = cur;
+    root.setProperty('--sy', cur.toFixed(1)+'px');
+    if(!reduce){ const v = Math.max(-40, Math.min(40, vel)); root.setProperty('--skew', (v*0.06).toFixed(3)+'deg'); root.setProperty('--stretch', (1 + Math.abs(v)*0.0025).toFixed(4)); }
+    if(Math.abs(target - cur) > 0.3 || Math.abs(vel) > 0.05) raf = requestAnimationFrame(tick); else { raf = 0; root.setProperty('--skew','0deg'); root.setProperty('--stretch','1'); }
+  }
+  addEventListener('scroll', () => { target = window.scrollY; if(!raf) raf = requestAnimationFrame(tick); }, {passive:true});
+})();
+(async function boot(){
+  await Store.init();
+  const all = await Store.all();
+  all.forEach(r => DB.map.set(r.id, r));
+  DB.meta = await Store.getMeta();
+  const h = location.hash.replace('#','');
+  if(VIEWS.some(v=>v[0]===h)) UI.view = h;
+  render();
+  if(await mergeDuplicates({silent:true})) render();
+  if(window.KLXT_SEED && !all.length){ await saveMany(window.KLXT_SEED); render(); }
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
+  window.addEventListener('online', () => { paintSync(); syncNow(); });
+  window.addEventListener('offline', paintSync);
+  window.addEventListener('hashchange', () => { const v=location.hash.replace('#',''); if(VIEWS.some(x=>x[0]===v) && v!==UI.view){ UI.view=v; render(); } });
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') syncNow(); });
+  setInterval(() => { if(document.visibilityState==='visible') syncNow(); }, 5*60*1000);
+  setInterval(() => igLive(false), 60*1000);
+  // Posts Instagram en cours : statut rafraîchi toutes les 30 s
+  setInterval(() => { if(document.visibilityState==='visible' && live('post').some(p => p.status==='processing' || (p.status==='queued' && (p.scheduledAt||0) < now()+120e3))) syncNow(); }, 30*1000);
+  syncNow();
+})();
+</script>
+</body>
+</html>
