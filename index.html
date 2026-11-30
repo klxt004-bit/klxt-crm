@@ -136,6 +136,16 @@ label.f>span,div.f>span{display:block;font-size:10.5px;font-weight:600;text-tran
 .bub small{display:block;font:400 10px var(--mono);color:var(--muted);margin-top:3px}
 .bub.me small{color:#555}
 .thread{display:flex;flex-direction:column;margin:6px 0 12px}
+.mlist{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}
+.mrow{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.05)}
+.mrow summary{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;list-style:none;font-size:13.5px}
+.mrow summary::-webkit-details-marker{display:none}
+.mrow .dir{font:400 10px var(--mono);color:var(--muted);flex:none;width:44px;text-transform:uppercase}
+.mrow .sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.mrow .dt{font:400 10px var(--mono);color:var(--muted);flex:none}
+.mrow .txt{padding:0 12px 10px;font-size:13px;white-space:pre-wrap;word-wrap:break-word;color:#d8d8d8;max-height:260px;overflow:auto}
+.mrow .txt a{font-size:12px}
+.mrow[open]{background:rgba(255,255,255,.08)}
 .dot-new{width:8px;height:8px;border-radius:50%;background:#fff;flex:none;box-shadow:0 0 0 3px rgba(255,255,255,.15)}
 .stg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px}
 .stg-meta{display:flex;gap:14px;margin:8px 0;font-size:12px;color:var(--muted);flex-wrap:wrap}
@@ -344,7 +354,7 @@ select option{background:#161616}
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.23.0';
+const APP_VERSION = '1.24.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -954,7 +964,7 @@ function renderSheet(){
   const top = UI.sheets[UI.sheets.length-1];
   const host = $('#sheets');
   if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
-  const fn = {company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctSend:sheetCtSend, live:sheetLive, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
+  const fn = {mail:sheetMail, company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctSend:sheetCtSend, live:sheetLive, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
   const body = fn(top);
   if(body==null){ UI.sheets.pop(); return renderSheet(); }
   host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet${top.kind==='contact'?' wide':''}" role="dialog"><div class="grab"></div>${body}</div></div>`;
@@ -975,6 +985,7 @@ function sheetContact({id}){
   return sheetHead(contactName(c), `<button class="btn s" data-act="editcontact" data-id="${id}">Modifier</button>`) + `
   <div class="s" style="color:var(--muted);margin:-6px 0 12px">${esc([c.artist&&c.name?c.name:'', c.phone, c.email].filter(Boolean).join(' · '))}</div>
   <div class="btns">
+    ${c.email?`<button class="btn" data-act="mailwrite" data-cid="${c.id}">E-mail</button>`:''}
     ${wa?`<a class="btn" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}
     ${ig?`<a class="btn" href="${ig}" target="_blank" rel="noopener">Instagram</a>`:''}
     ${tt?`<a class="btn" href="${esc(tt)}" target="_blank" rel="noopener">TikTok</a>`:''}
@@ -1111,6 +1122,7 @@ function convChannels(c){
   return {ch, m, ml};
 }
 const bub = (x, extra='') => `<div class="bub ${x.me?'me':''}">${x.subject?`<b style="display:block;font-size:12px;margin-bottom:2px">${esc(x.subject)}</b>`:''}${esc(x.text)}<small>${esc(frDateTime(x.t))}${extra}</small></div>`;
+const mailRow = x => `<details class="mrow"><summary><span class="dir">${x.me?'Envoyé':'Reçu'}</span><span class="sub">${esc(x.subject||'(sans objet)')}</span><span class="dt">${esc(frDateTime(x.t))}</span></summary><div class="txt">${esc(x.text||'')}${x.link?`\n\n<a href="${esc(x.link)}" target="_blank" rel="noopener">Ouvrir dans Gmail</a>`:''}</div></details>`;
 function convBlock(c){
   const {ch, m, ml} = convChannels(c);
   const best = ch.slice().sort((a,b)=>b.last-a.last)[0];
@@ -1122,8 +1134,8 @@ function convBlock(c){
       <div class="btns"><a class="btn s" href="${igDmLink(m.username)}" target="_blank" rel="noopener">Répondre sur Insta</a><button class="btn s" data-act="opendm" data-id="${m.id}">Tout l’historique</button><button class="btn s" data-act="dmrefresh">Actualiser</button></div>${igHealth()}`;
   } else if(tab==='mail'){
     const list = (ml && ml.messages) || [];
-    body = `<div class="thread">${list.slice(-6).map(x=>bub(x)).join('') || `<div class="empty">${ml && ml.loading ? 'Lecture de tes e-mails…' : (ml && ml.error ? 'E-mails indisponibles : '+esc(ml.error) : 'Aucun e-mail échangé avec '+esc(c.email)+'.')}</div>`}</div>
-      <div class="btns">${list.length?`<a class="btn s" href="${esc(list[list.length-1].link)}" target="_blank" rel="noopener">Ouvrir dans Gmail</a>`:''}<a class="btn s" href="mailto:${esc(c.email)}">Écrire</a><button class="btn s" data-act="mailreload" data-cid="${c.id}">Actualiser</button></div>`;
+    body = `<div class="mlist">${list.slice(-10).reverse().map(mailRow).join('') || `<div class="empty">${ml && ml.loading ? 'Lecture de tes e-mails…' : (ml && ml.error ? 'E-mails indisponibles : '+esc(ml.error) : 'Aucun e-mail échangé avec '+esc(c.email)+'.')}</div>`}</div>
+      <div class="btns">${list.length?`<a class="btn s" href="${esc(list[list.length-1].link)}" target="_blank" rel="noopener">Ouvrir dans Gmail</a>`:''}<button class="btn s" data-act="mailwrite" data-cid="${c.id}">Écrire</button><button class="btn s" data-act="mailreload" data-cid="${c.id}">Actualiser</button></div>`;
   }
   if(!ch.length) return '';
   return `<div class="sec">Échanges</div>${tabs}${body}`;
@@ -1364,6 +1376,36 @@ function sheetPipe({id}){
   </form>
   <div class="btns" style="margin-top:6px">${pl.id===MAIN_PIPE ? '<span class="empty">Pipeline principal : il reçoit les demandes du site et les inscriptions aux lives, il ne peut pas être supprimé.</span>' : `<button class="btn d" data-act="pipedel" data-id="${pl.id}">Supprimer ce pipeline</button>`}</div>`;
 }
+/* ---------- E-mail écrit dans l'app, envoyé depuis Gmail (avec la signature Gmail) ---------- */
+UI.sig = null;
+function sigLoad(){
+  if(UI.sig && (UI.sig.loading || UI.sig.html!=null)) return;
+  UI.sig = {loading:true};
+  api({action:'mailSig'}).then(r => { UI.sig = {html:r.signature||''}; }).catch(e => { UI.sig = {html:null, error:String(e.message||e)}; })
+    .finally(() => { const box = document.getElementById('sigbox'); if(box) box.innerHTML = sigPreview(); });
+}
+function sigPreview(){
+  const S = UI.sig||{};
+  if(S.loading) return '<div class="s" style="color:var(--muted)">Lecture de ta signature Gmail…</div>';
+  if(S.error) return `<div class="s" style="color:var(--muted)">Signature indisponible : ${esc(S.error)}</div>`;
+  if(!S.html) return '<div class="s" style="color:var(--muted)">Aucune signature définie dans Gmail (Paramètres → Général → Signature).</div>';
+  return `<div style="background:#fff;color:#111;border-radius:10px;padding:12px 14px;font-family:Arial,sans-serif;font-size:13px;overflow:auto">${S.html}</div>`;
+}
+function sheetMail(top){
+  const c = get(top.contactId); if(!c) return null;
+  if(top.sign===undefined) top.sign = true;
+  if(top.sign) sigLoad();
+  return sheetHead('E-mail à ' + contactName(c)) + `
+  <form id="mailform" data-cid="${c.id}">
+    <label class="f"><span>À</span><input type="email" name="to" value="${esc(top.to!=null?top.to:c.email||'')}" required></label>
+    <label class="f"><span>Objet</span><input type="text" name="subject" value="${esc(top.subject||'')}" required autofocus></label>
+    <label class="f"><span>Message</span><textarea name="body" style="min-height:220px" required>${esc(top.body||'')}</textarea></label>
+    <label class="chk"><input type="checkbox" name="sign" ${top.sign?'checked':''}><span>Ajouter ma signature Gmail</span></label>
+    ${top.sign?`<div id="sigbox" style="margin:4px 0 14px">${sigPreview()}</div>`:''}
+    <div class="btns"><button class="btn p" type="submit" ${top.sending?'disabled':''}>${top.sending?'Envoi…':'Envoyer'}</button><button class="btn" type="button" data-act="close">Annuler</button></div>
+    <div class="s" style="color:var(--muted)">Envoyé depuis ton Gmail : le message apparaît dans tes « Messages envoyés » et dans les Échanges de la fiche.</div>
+  </form>`;
+}
 function sheetTask({id, contactId}){
   const k = id ? get(id) : {title:'', due:today(), contactId};
   if(!k) return null;
@@ -1539,6 +1581,7 @@ document.addEventListener('click', async e => {
     case 'newcontract': return openSheet('newContract',{ctk:UI.ctKind});
     case 'newlive': return openSheet('live',{});
     case 'convtab': UI.convTab[el.dataset.cid] = el.dataset.tab; return renderSheet();
+    case 'mailwrite': { const c = get(el.dataset.cid); if(c) openSheet('mail',{contactId:c.id}); return; }
     case 'mailreload': { const c = get(el.dataset.cid); if(c){ mailLoad(c, true); renderSheet(); } return; }
     case 'editlive': return openSheet('live',{id});
     case 'newctype': return openSheet('ctype',{});
@@ -1553,7 +1596,12 @@ document.addEventListener('click', async e => {
     case 'wipe': return confirmBox('Tout effacer ?','Supprime toutes les données de CET appareil (pas celles déjà synchronisées sur ta Google Sheet).','Tout effacer', async () => { await Store.clear(); DB.map.clear(); DB.meta={}; render(); toast('Données effacées'); });
   }
 });
+document.addEventListener('change', e => {
+  const f = e.target.form; if(!f || f.id!=='mailform' || e.target.name!=='sign') return;
+  const top = UI.sheets.at(-1); if(top && top.kind==='mail'){ top.sign = e.target.checked; renderSheet(); }
+});
 document.addEventListener('input', e => {
+  { const f = e.target.form; if(f && f.id==='mailform'){ const top = UI.sheets.at(-1); if(top && top.kind==='mail' && e.target.name in {to:1,subject:1,body:1}) top[e.target.name] = e.target.value; } }
   if(e.target.closest('#postform')){ readPostForm(); if(e.target.name==='caption'){ const n=$('#capn'); if(n) n.textContent = e.target.value.length+' / 2200'; } }
   if(e.target.id==='cq'){ UI.contactQuery = e.target.value; UI._focusSearch = true; render(); }
   if(e.target.id==='mq'){ const top = UI.sheets.at(-1); if(top){ top.q = e.target.value; const pos = e.target.selectionStart; renderSheet(); const i=$('#mq'); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } }
@@ -1649,6 +1697,17 @@ document.addEventListener('submit', async e => {
     const rec = {...base, id, type:'ctype', name:fd.name.trim(), short:(fd.short||'').trim(), tab:(fd.tab||'').trim() || base.tab || ('Contrats '+((fd.short||'').trim()||fd.name.trim())).slice(0,90), folderId, webhook: fd.webhook!==undefined ? (fd.webhook||'').trim() : (base.webhook||''), off:!!fd.off};
     delete rec.builtin; delete rec.note;
     await save(rec); closeSheet(); syncNow(); toast('Type de contrat enregistré'); return;
+  }
+  if(f.id==='mailform'){
+    const top = UI.sheets.at(-1); if(!top || top.kind!=='mail' || top.sending) return;
+    if(!syncConfigured()) return toast('Configure la synchro dans Réglages');
+    if(!navigator.onLine) return toast('Hors ligne : ton message est gardé, réessaie une fois connecté');
+    Object.assign(top, {to:fd.to.trim(), subject:fd.subject.trim(), body:fd.body, sign:!!fd.sign, sending:true}); renderSheet();
+    try{
+      await api({action:'mailSend', to:top.to, subject:top.subject, body:top.body, sign:top.sign});
+      UI.sheets.pop(); const c = get(f.dataset.cid); if(c) mailLoad(c, true); renderSheet(); toast('E-mail envoyé');
+    }catch(err){ top.sending = false; renderSheet(); toast('Envoi impossible : ' + (err.message||err)); }
+    return;
   }
   if(f.id==='taskform'){
     const base = f.dataset.id ? get(f.dataset.id) : {id:uid(), type:'task', done:false};
