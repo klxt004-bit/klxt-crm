@@ -364,7 +364,7 @@ body{transition:--p1 1.1s cubic-bezier(.4,0,.2,1),--p2 1.1s cubic-bezier(.4,0,.2
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.28.0';
+const APP_VERSION = '1.29.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -1062,6 +1062,10 @@ function viewSettings(){
       <div class="btns"><button class="btn p" type="submit">Enregistrer & tester</button><button class="btn" type="button" data-act="syncfull">Resynchroniser tout</button></div>
     </form>
     <p class="empty">${esc(Sync.msg || (DB.meta.lastSyncAt ? 'Dernière synchro : '+frDateTime(DB.meta.lastSyncAt) : 'Jamais synchronisé'))}</p>
+  </div>
+  <div class="card"><h2>Notifications</h2>
+    <p class="empty" style="margin-top:0">Nouvelles demandes de prod, DM Instagram, rappel 10 min avant chaque tâche, récap du matin, contrats envoyés et signés. Touche une notif : le CRM s’ouvre directement sur la bonne page.</p>
+    ${pushCard()}
   </div>
   <div class="card"><h2>Widget iPhone</h2>
     <p class="empty" style="margin-top:0">Tes tâches sur l’écran d’accueil, cochables directement dans le widget (sans ouvrir d’app). En haut : encaissé, pondéré, relances, DM et prochain live. Mise à jour auto toutes les ~15 min ; touche l’heure en haut à droite pour rafraîchir, le reste ouvre le CRM.</p>
@@ -1763,6 +1767,62 @@ async function setStage(d, stage){
   toast(s.label);
   refresh();
 }
+/* ---------- notifications de la web app (Firebase Cloud Messaging) ---------- */
+const Push = { msg:'', busy:false };
+const FB_V = '10.12.2';
+function pushSupported(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function isStandalone(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); }
+function pushDevice(){ const u=navigator.userAgent; return /iPhone/.test(u)?'iPhone':/iPad/.test(u)||isIOS()?'iPad':/Mac/.test(u)?'Mac':/Android/.test(u)?'Android':'Autre'; }
+function pushOn(){ try{ return pushSupported() && Notification.permission==='granted' && !!localStorage.getItem('klxt_push_token'); }catch(e){ return false; } }
+function pushCard(){
+  if(!syncConfigured()) return '<p class="empty">Configure d’abord la synchro ci-dessus.</p>';
+  if(isIOS() && !isStandalone()) return '<p class="empty">Sur iPhone, ouvre le CRM depuis son icône sur l’écran d’accueil (pas dans Safari) pour activer les notifications.</p>';
+  if(!pushSupported()) return '<p class="empty">Ce navigateur ne gère pas les notifications web.</p>';
+  const on = pushOn();
+  return `<div class="btns">${on ? '<button class="btn p" data-act="pushtest">Envoyer une notif de test</button><button class="btn" data-act="pushoff">Désactiver sur cet appareil</button>' : `<button class="btn p" data-act="pushon"${Push.busy?' disabled':''}>Activer sur cet appareil</button>`}</div>
+    <p class="empty">${esc(Push.msg || (on ? 'Activées sur cet appareil.' : Notification.permission==='denied' ? 'Refusées : Réglages iPhone → Notifications → KLXT CRM.' : 'Pas encore activées sur cet appareil.'))}</p>`;
+}
+async function pushToken(){
+  const cfg = await api({action:'pushConfig'});
+  if(!cfg.config || !cfg.vapidKey) throw new Error('Firebase n’est pas encore configuré dans Apps Script (FCM_WEB, FCM_VAPID, FCM_SA).');
+  const [fa, fm] = await Promise.all([import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-app.js`), import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-messaging.js`)]);
+  const app = fa.getApps()[0] || fa.initializeApp(cfg.config);
+  const reg = await navigator.serviceWorker.ready;
+  return fm.getToken(fm.getMessaging(app), {vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg});
+}
+async function pushEnable(){
+  if(Push.busy) return;
+  let perm;
+  try{ perm = await Notification.requestPermission(); }catch(e){ perm = Notification.permission; }   // doit partir tout de suite après le toucher (iOS)
+  if(perm!=='granted'){ Push.msg = 'Refusées : Réglages iPhone → Notifications → KLXT CRM.'; return render(); }
+  Push.busy = true; Push.msg = 'Activation…'; render();
+  try{
+    const t = await pushToken(); if(!t) throw new Error('Aucun jeton reçu');
+    await api({action:'pushRegister', token:t, device:pushDevice(), old: localStorage.getItem('klxt_push_token')||''});
+    localStorage.setItem('klxt_push_token', t); localStorage.setItem('klxt_push_at', String(Date.now()));
+    Push.msg = 'Activées sur cet appareil.'; toast('Notifications activées');
+  }catch(e){ Push.msg = 'Erreur : ' + (e.message||e); }
+  Push.busy = false; render();
+}
+async function pushDisable(){
+  const t = localStorage.getItem('klxt_push_token');
+  try{ if(t) await api({action:'pushRegister', token:t, off:true}); }catch(e){}
+  localStorage.removeItem('klxt_push_token'); Push.msg = 'Désactivées sur cet appareil.'; render();
+}
+async function pushTest(){
+  try{ const r = await api({action:'pushTest', token: localStorage.getItem('klxt_push_token')||''}); toast(r.ok ? 'Notif envoyée' : 'Pas partie'); }
+  catch(e){ toast('Erreur : ' + (e.message||e)); }
+}
+// Le jeton peut changer : on le revérifie une fois par jour.
+async function pushRefresh(){
+  try{
+    if(!pushOn() || !syncConfigured() || !navigator.onLine) return;
+    if(Date.now() - Number(localStorage.getItem('klxt_push_at')||0) < 864e5) return;
+    const old = localStorage.getItem('klxt_push_token'), t = await pushToken();
+    if(t){ await api({action:'pushRegister', token:t, device:pushDevice(), old}); localStorage.setItem('klxt_push_token', t); localStorage.setItem('klxt_push_at', String(Date.now())); }
+  }catch(e){ console.warn('push refresh', e); }
+}
 function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2600); }
 async function copy(text){ try{ await navigator.clipboard.writeText(text); toast('Copié'); }catch(e){ openSheet('text',{title:'Copier',text}); } }
 
@@ -1849,6 +1909,9 @@ document.addEventListener('click', async e => {
     case 'copy': return copy(el.dataset.v);
     case 'widgetcopy': return copy(widgetScript());
     case 'scopy': return copy(scriptingFile(el.dataset.f));
+    case 'pushon': return pushEnable();
+    case 'pushoff': return pushDisable();
+    case 'pushtest': return pushTest();
     case 'copyta': { const ta = el.closest('.sheet').querySelector('textarea'); ta.select(); return copy(ta.value); }
     case 'delnote': e.preventDefault(); await remove(id); return refresh();
     case 'delcontact': return confirmBox('Supprimer ce contact ?','Ses deals, tâches et notes resteront mais sans contact associé.','Supprimer', async () => { await remove(id); UI.sheets=[]; renderSheet(); render(); toast('Contact supprimé'); });
@@ -2238,6 +2301,11 @@ $('#filepick').addEventListener('change', async e => {
   if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){} }
   window.addEventListener('online', () => { paintSync(); syncNow(); });
   window.addEventListener('offline', paintSync);
+  if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', ev => {
+    const d = ev.data||{}; if(d.type!=='open') return;
+    const v = String(d.url||'').split('#')[1]||''; if(VIEWS.some(x=>x[0]===v)) go(v);
+  });
+  setTimeout(pushRefresh, 4000);
   window.addEventListener('hashchange', () => { const v=location.hash.replace('#',''); if(VIEWS.some(x=>x[0]===v) && v!==UI.view){ UI.view=v; render(); } });
   document.addEventListener('visibilitychange', () => { if(document.visibilityState==='visible') syncNow(); });
   setInterval(() => { if(document.visibilityState==='visible') syncNow(); }, 5*60*1000);
