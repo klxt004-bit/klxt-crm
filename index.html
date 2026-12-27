@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>KLXT CRM</title>
 <meta name="theme-color" content="#0A0A0A">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -346,6 +346,10 @@ select option{background:#161616}
 @property --ang{syntax:'<angle>';inherits:true;initial-value:180deg}
 body{transition:--p1 1.1s cubic-bezier(.4,0,.2,1),--p2 1.1s cubic-bezier(.4,0,.2,1),--p3 1.1s cubic-bezier(.4,0,.2,1),--ang 1.1s cubic-bezier(.4,0,.2,1)}
 @media (prefers-reduced-motion:reduce){body{transition-duration:.35s}}
+/* Écrans tactiles : iOS zoome dès qu'un champ fait moins de 16 px */
+@media (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
+}
 </style>
 </head>
 <body>
@@ -364,7 +368,7 @@ body{transition:--p1 1.1s cubic-bezier(.4,0,.2,1),--p2 1.1s cubic-bezier(.4,0,.2
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.31.0';
+const APP_VERSION = '1.31.1';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -643,17 +647,65 @@ function renderNav(){
 
 /* ---------- views ---------- */
 function topbar(title){ return `<header class="top"><h1>${esc(title)}</h1><div class="sync" id="syncpill" data-act="sync"></div></header>`; }
+/* ---------- saisie en cours : un redessin ne doit jamais effacer ce que tu tapes ---------- */
+const TYPING_SEL = 'textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit])';
+const isTyping = () => { const a = document.activeElement; return !!(a && a.matches && a.matches(TYPING_SEL) && a.closest('#sheets, #main')); };
+function fieldMap(root){
+  const seen = {}, map = new Map();
+  root.querySelectorAll('input, textarea, select').forEach(el => {
+    if(el.type==='file' || !(el.name || el.id)) return;
+    let k = (el.form ? el.form.id : '')+'|'+(el.name || el.id)+(el.type==='checkbox'||el.type==='radio' ? '|'+el.value : '');
+    seen[k] = (seen[k]||0)+1; map.set(k+'|'+seen[k], el);
+  });
+  return map;
+}
+const isDirty = el => el.type==='checkbox'||el.type==='radio' ? el.checked!==el.defaultChecked
+  : el.tagName==='SELECT' ? [...el.options].some(o => o.selected!==o.defaultSelected) && !(el.selectedIndex===0 && ![...el.options].some(o => o.defaultSelected))
+  : el.value!==el.defaultValue;
+function keepInput(root){
+  const kept = [];
+  fieldMap(root).forEach((el,k) => {
+    if(el.form && el.form.dataset.done) return;   // formulaire déjà enregistré : on repart à vide
+    const focus = el===document.activeElement;
+    const stateful = el.form && (el.form.id==='postform' || el.form.id==='mailform');   // ceux-là gardent déjà leur contenu en mémoire
+    const dirty = !stateful && isDirty(el);
+    if(!focus && !dirty) return;
+    let sel = null; try{ if(focus && el.selectionStart!=null) sel = [el.selectionStart, el.selectionEnd]; }catch(_){}
+    kept.push({k, focus, dirty, sel, value:el.value, checked:el.checked, height: el.tagName==='TEXTAREA' ? el.style.height : ''});
+  });
+  return () => {
+    const map = fieldMap(root);
+    kept.forEach(x => {
+      const el = map.get(x.k); if(!el) return;
+      if(x.dirty){
+        if(el.type==='checkbox'||el.type==='radio') el.checked = x.checked;
+        else if(el.tagName!=='SELECT' || [...el.options].some(o => o.value===x.value)) el.value = x.value;
+      }
+      if(x.height) el.style.height = x.height;
+      if(x.focus){ el.focus({preventScroll:true}); if(x.sel) try{ el.setSelectionRange(x.sel[0], x.sel[1]); }catch(_){} }
+    });
+  };
+}
+// La synchro attend que tu aies quitté le champ avant de redessiner l’écran.
+document.addEventListener('focusout', () => setTimeout(() => { if(UI.pendingRefresh && !isTyping()) refresh(); }, 250));
+
 function render(){
   document.body.dataset.view = UI.view;
   renderNav();
   const m = $('#main');
+  const restore = m.dataset.view===UI.view ? keepInput(m) : null;
   const fn = {today:viewToday, posts:viewPosts, pipeline:viewPipeline, contacts:viewContacts, lives:viewLives, contracts:viewContracts, tasks:viewTasks, settings:viewSettings}[UI.view] || viewToday;
   m.innerHTML = fn();
+  m.dataset.view = UI.view;
+  if(restore) restore();
   paintSync();
   if(UI.view==='contacts'){ const s=$('#cq'); if(s && UI._focusSearch){ s.focus(); s.setSelectionRange(s.value.length,s.value.length); UI._focusSearch=false; } }
   if(UI.view==='pipeline') bindDnD();
 }
-function refresh(){ render(); const top = UI.sheets[UI.sheets.length-1]; if(top && top.refresh) renderSheet(); }
+function refresh(){
+  if(isTyping()){ UI.pendingRefresh = true; return; }
+  UI.pendingRefresh = false;
+  render(); const top = UI.sheets[UI.sheets.length-1]; if(top && top.refresh) renderSheet(); }
 
 function dealRow(d, extra=''){
   const c = get(d.contactId);
@@ -1117,13 +1169,19 @@ function closeSheet(){ UI.sheets.pop(); renderSheet(); render(); }
 function renderSheet(){
   const top = UI.sheets[UI.sheets.length-1];
   const host = $('#sheets');
-  if(!top){ host.innerHTML=''; document.body.style.overflow=''; return; }
+  if(!top){ host._top=null; host.innerHTML=''; document.body.style.overflow=''; return; }
   const fn = {mail:sheetMail, company:sheetCompany, editCompany:sheetEditCompany, pipe:sheetPipe, dm:sheetDm, contact:sheetContact, mergePick:sheetMergePick, post:sheetPost, media:sheetMedia, place:sheetPlace, newContract:sheetNewContract, ctSend:sheetCtSend, live:sheetLive, file:sheetFile, fileLink:sheetFileLink, livePick:sheetLivePick, liveForContact:sheetLiveForContact, ctype:sheetCtype, deal:sheetDeal, task:sheetTask, content:sheetContent, editContact:sheetEditContact, quick:sheetQuick, confirm:sheetConfirm, text:sheetText}[top.kind];
   const body = fn(top);
   if(body==null){ UI.sheets.pop(); return renderSheet(); }
+  const same = host._top===top;
+  const restore = same ? keepInput(host) : null;
+  const scrollY = same && top.kind!=='dm' ? (host.querySelector('.sheet')?.scrollTop || 0) : 0;
+  host._top = top;
   host.innerHTML = `<div class="scrim" data-act="scrim"><div class="sheet${top.kind==='contact'?' wide':''}" role="dialog"><div class="grab"></div>${body}</div></div>`;
   document.body.style.overflow='hidden';
   const af = host.querySelector('[autofocus]'); if(af && matchMedia('(min-width:900px)').matches) af.focus();
+  if(restore) restore();
+  if(scrollY){ const sh = host.querySelector('.sheet'); if(sh) sh.scrollTop = scrollY; }
   if(top.kind==='dm'){ const sh = host.querySelector('.sheet'); const th = host.querySelector('#thread'); if(sh && th) sh.scrollTop = th.offsetTop + th.offsetHeight - sh.clientHeight + 80; }
 }
 const sheetHead = (title, extra='') => `<header><h2>${esc(title)}</h2>${extra}<button class="x" data-act="close" aria-label="Fermer">×</button></header>`;
@@ -2160,12 +2218,12 @@ document.addEventListener('submit', async e => {
   if(f.id==='filesendform'){
     const x = get(f.dataset.id); if(!x) return;
     await save({...x, sends:[...(x.sends||[]), {k:uid(), at:fd.at||today(), via:fd.via||'', note:(fd.note||'').trim()}]});
-    renderSheet(); toast('Envoi noté'); return;
+    f.dataset.done = 1; renderSheet(); toast('Envoi noté'); return;
   }
   if(f.id==='fileform'){
     const x = get(f.dataset.id); if(!x) return;
     await save({...x, name:(fd.name||x.name).trim(), kind:fd.kind, note:(fd.note||'').trim(), ...(x.driveId?{}:{url:(fd.url||'').trim()})});
-    renderSheet(); render(); toast('Fichier enregistré'); return;
+    f.dataset.done = 1; renderSheet(); render(); toast('Fichier enregistré'); return;
   }
   if(f.id==='filelinkform'){
     const url = (fd.url||'').trim(); if(!/^https?:\/\//i.test(url)) return toast('Colle un lien qui commence par https://');
@@ -2181,14 +2239,14 @@ document.addEventListener('submit', async e => {
     const m = get(f.dataset.id); const text = (fd.text||'').trim(); if(!m || !text) return;
     await save({id:uid(), type:'dmout', convId:m.convId, dmId:m.id, igsid:m.igsid||'', username:m.username||'', text, status:'pending'});
     await save({...(dmFlag(m)||{id:'dmh-'+m.convId, type:'dmflag', convId:m.convId}), handledAt: Math.max(now(), m.lastIn||0), forceWaiting:false});
-    renderSheet(); render();
+    f.dataset.done = 1; renderSheet(); render();
     toast(syncConfigured() ? (navigator.onLine ? 'Envoi…' : 'Hors ligne : envoi à la reconnexion') : 'Configure la synchro pour envoyer');
     syncNow(); return;
   }
   if(f.id==='noteform'){
     if(!fd.body.trim()) return;
     await save({id:uid(), type:'note', contactId:f.dataset.cid, dealId:f.dataset.did||null, body:fd.body.trim()});
-    renderSheet();
+    f.dataset.done = 1; renderSheet();
   }
   if(f.id==='syncform'){
     await saveMeta({sync:{url:fd.url.trim(), key:fd.key.trim()}});
