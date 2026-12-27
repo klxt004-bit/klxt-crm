@@ -364,7 +364,7 @@ body{transition:--p1 1.1s cubic-bezier(.4,0,.2,1),--p2 1.1s cubic-bezier(.4,0,.2
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.31.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -1408,6 +1408,7 @@ function liveSignups(){
   Object.keys(out).forEach(k => { const l = [...out[k].values()].sort((a,b)=>a.at-b.at); out[k] = {here:l.filter(e=>!e.absent), gone:l.filter(e=>e.absent)}; });
   return out;
 }
+const LIVE_MAX = 4;   // places prévues par live (simple repère : le CRM n’empêche pas d’en ajouter plus)
 const liveSlotsSorted = () => live('sljslot').map(x=>({...x, ymd:liveYmd(x.date)})).sort((a,b)=>(b.ymd||'9').localeCompare(a.ymd||'9'));
 /** Lives d'un contact : {x (live), past, absent} — présents (ou inscrits pour les lives à venir) et absents. */
 function livesOfContact(cid, su = liveSignups()){
@@ -1439,7 +1440,7 @@ function viewLives(){
     const lieu = x.lieu ? (/^https?:/i.test(x.lieu) ? `<a href="${esc(safeUrl(x.lieu))}" target="_blank" rel="noopener">Voir le lieu</a>` : esc(x.lieu)) : '';
     return `<div class="card"><div style="display:flex;align-items:flex-start;gap:10px"><div style="flex:1"><h2 style="margin:0">${esc(liveTitle(x))}</h2>
       <div class="empty" style="margin:4px 0 0">${esc(liveDay(x.date))}${hours?' · '+esc(hours):''}${lieu?' · '+lieu:''}</div></div>
-      <span class="pill">${list.length} ${list.length>1?word[1]:word[0]}</span>${x.edit?'<span class="pill">Envoi vers le site…</span>':''}<button class="btn s" data-act="editlive" data-id="${esc(x.id)}">Modifier</button></div>
+      <span class="pill">${isPast?list.length:list.length+'/'+LIVE_MAX} ${list.length>1?word[1]:word[0]}</span>${x.edit?'<span class="pill">Envoi vers le site…</span>':''}<button class="btn s" data-act="editlive" data-id="${esc(x.id)}">Modifier</button></div>
       ${list.map(y=>personRow(y,false)).join('') || `<div class="empty" style="margin-top:8px">${isPast?'Personne de noté pour ce live.':'Personne d’inscrit pour l’instant.'}</div>`}
       ${e.gone.length ? `<div class="sec" style="margin-top:12px">${isPast?'Pas venus':'Retirés'} · ${e.gone.length}</div>${e.gone.map(y=>personRow(y,true)).join('')}` : ''}
       <div class="btns" style="margin-top:10px"><button class="btn s" data-act="liveadd" data-id="${esc(x.id)}">Ajouter une personne</button></div></div>`;
