@@ -368,7 +368,7 @@ body{transition:--p1 1.1s cubic-bezier(.4,0,.2,1),--p2 1.1s cubic-bezier(.4,0,.2
    KLXT CRM — PWA offline-first
    Données : IndexedDB (fallback localStorage). Sync : Apps Script.
    ========================================================= */
-const APP_VERSION = '1.31.1';
+const APP_VERSION = '1.32.0';
 const STAGES = [
   {id:'live',       label:'Est venu au live',            p:.1, follow:2},
   {id:'relance',    label:'Relancé suite au live',       p:.2, follow:4},
@@ -1239,7 +1239,7 @@ function sheetContact({id}){
 }
 // Contrat SLJ (droit à l'image et à la voix) : statut rempli par le script à partir du dossier Portant
 // ---------- Contrats (Portant) ----------
-const CT_ST = {signed:[IC.check,'Signé','var(--ok)'], pending:[IC.clock,'Envoyé, en attente de signature','var(--accent2)'], queued:[IC.send,'Transmis à Portant, contrat en préparation','var(--muted)'], request:[IC.send,'Demande envoyée, synchro en cours…','var(--muted)'], noemail:[IC.alert,'Pas d’e-mail : ajoute-le pour que le contrat parte','var(--accent2)']};
+const CT_ST = {signed:[IC.check,'Signé','var(--ok)'], pending:[IC.clock,'Envoyé, en attente de signature','var(--accent2)'], queued:[IC.send,'Contrat en préparation','var(--muted)'], ouvert:[IC.clock,'Ouvert, pas encore signé','var(--accent2)'], incomplete:[IC.alert,'Infos à compléter','var(--accent2)'], cancelled:[IC.file,'Annulé','var(--muted)'], request:[IC.send,'Demande envoyée, synchro en cours…','var(--muted)'], noemail:[IC.alert,'Pas d’e-mail : ajoute-le pour que le contrat parte','var(--accent2)']};
 const CT_DEFAULTS = [
   {id:'slj', name:'Droit à l’image et à la voix (SLJ)', short:'Image & voix (SLJ)', tab:'Contrats SLJ', folderId:'15GMhc92GAU1JuRm86m-sQa98HkXvPO6u,1JaEdIV8ZyvmG5FyMLEhib-ZqDXc-gURx', builtin:true, note:'Envoyé tout seul aux nouveaux inscrits des Street Live Jam.'},
   {id:'photo', name:'Autorisation d’utilisation de photographies', short:'Photos', tab:'Contrats Photo', folderId:'1ujcfTdTwFXPN1a3d1PLneC2sTyKLeDki', builtin:true},
@@ -1253,13 +1253,15 @@ function ctypes(all=false){
   return all ? out : out.filter(t=>!t.off);
 }
 const ctypeById = id => ctypes(true).find(t=>t.id===id);
+// un contrat doit porter le prénom et le nom, pas seulement un pseudo
+const legalNameOk = c => String(c.name||'').trim().split(/\s+/).filter(Boolean).length >= 2;
 const ctShort = t => t ? (t.short || t.name) : 'Contrat';
 const ctOf = (c, k) => (c.contracts||{})[k] || (CT_LEGACY[k] && c[CT_LEGACY[k]]) || null;
 const ctList = c => ctypes(true).map(t=>({t, k:ctOf(c,t.id)})).filter(x=>x.k && x.k.status);
-const ctCanSend = (c, id) => { const k = ctOf(c,id); return !k || !['signed','pending','request','noemail'].includes(k.status); };
+const ctCanSend = (c, id) => { const k = ctOf(c,id); return !k || !['signed','pending','ouvert','request','noemail'].includes(k.status); };
 const ctStatusHtml = k => { const st = CT_ST[k.status] || [IC.file, k.status, 'var(--muted)']; return `<span style="color:${st[2]}">${st[0]} ${esc(st[1])}</span>${k.date?' · '+esc(frDate(k.date)):''}${k.error?` · <span style="color:var(--accent2)">${esc(k.error)}</span>`:''}`; };
 function ctRow(c, t, k, withName){
-  return `<div class="row"${withName?` data-open-contact="${c.id}"`:''}><div class="main"><div class="t">${esc(withName?contactName(c):t.name)}</div><div class="s">${withName?esc(ctShort(t))+' · ':''}${ctSljText(k)?ctSljText(k)+' · ':''}${ctStatusHtml(k)}</div></div>${k.url?`<a class="btn s" href="${esc(safeUrl(k.url))}" target="_blank" rel="noopener">Voir</a>`:''}</div>`;
+  return `<div class="row"${withName?` data-open-contact="${c.id}"`:''}><div class="main"><div class="t">${esc(withName?contactName(c):t.name)}</div><div class="s">${withName?esc(ctShort(t))+' · ':''}${ctSljText(k)?ctSljText(k)+' · ':''}${ctStatusHtml(k)}</div></div>${!withName && t.id==='slj' && k.jeton && ['pending','ouvert'].includes(k.status)?`<button class="btn s" data-act="ctact" data-id="${c.id}" data-do="relancer">Relancer</button><button class="btn s" data-act="ctact" data-id="${c.id}" data-do="annuler">Annuler</button>`:''}${k.url?`<a class="btn s" href="${esc(safeUrl(k.url))}" target="_blank" rel="noopener">Voir</a>`:''}</div>`;
 }
 /** Section « Contrats » de la fiche contact : tous les contrats + envoi d'un nouveau, type au choix. */
 /* ---------- Fichiers par artiste (Drive « KLXT CRM – Fichiers artistes », un sous-dossier par artiste) ---------- */
@@ -1348,6 +1350,7 @@ function sheetFileLink({cid}){
 function contractsBlock(c){
   const list = ctList(c);
   return `<div class="sec">Contrats${list.length?' · '+list.length:''}</div>
+  ${ctypes().length && !legalNameOk(c) ? '<div class="note">Nom légal incomplet : ajoute le prénom et le nom (bouton Modifier) avant d’envoyer un contrat.</div>' : ''}
   ${list.map(x=>ctRow(c,x.t,x.k,false)).join('') || '<div class="empty">Aucun contrat pour l’instant.</div>'}
   ${ctypes().length ? `<div class="btns" style="margin-top:8px"><button class="btn s p" data-act="ctnew" data-id="${c.id}">Envoyer un contrat</button></div>` : ''}`;
 }
@@ -1391,7 +1394,7 @@ async function sendContract(cid, kind, extra){
     Object.keys(CT_LEGACY).forEach(k => { if(cur[CT_LEGACY[k]] && !contracts[k]) contracts[k] = cur[CT_LEGACY[k]]; });
     contracts[kind] = {status:'request', at:Date.now(), ...(extra||{})};
     const kinds = kind==='photo' && !isPhotog(cur) ? [...kindsOf(cur),'Photographe'] : kindsOf(cur);
-    await save({...cur, kinds, contracts}); renderSheet(); render(); syncNow(); toast('Contrat envoyé à Portant');
+    await save({...cur, kinds, contracts}); renderSheet(); render(); syncNow(); toast(kind==='slj' ? 'Contrat demandé' : 'Contrat envoyé à Portant');
   }
 }
 /** Conversation Instagram ouverte (fenêtre DM ou onglet Instagram d'une fiche) : lecture des DM forcée, au plus une fois par minute. */
@@ -1550,10 +1553,10 @@ function viewContracts(){
   const types = ctypes(true);
   const rows = [];
   live('contact').forEach(c => types.forEach(t => { if(UI.ctKind && UI.ctKind!==t.id) return; const k = ctOf(c,t.id); if(k && k.status) rows.push({c,t,k}); }));
-  const groups = [['pending','En attente de signature'],['noemail','Sans e-mail'],['send','En cours d’envoi'],['signed','Signés'],['other','Autres']];
-  const gOf = k => ['queued','request'].includes(k.status) ? 'send' : (['pending','noemail','signed'].includes(k.status) ? k.status : 'other');
+  const groups = [['pending','En attente de signature'],['incomplete','Infos à compléter'],['noemail','Sans e-mail'],['send','En cours d’envoi'],['signed','Signés'],['other','Autres']];
+  const gOf = k => ['queued','request'].includes(k.status) ? 'send' : k.status==='ouvert' ? 'pending' : (['pending','noemail','signed','incomplete'].includes(k.status) ? k.status : 'other');
   rows.sort((a,b)=>(b.k.date||b.k.at||0)-(a.k.date||a.k.at||0));
-  const n = s0 => rows.filter(r=>r.k.status===s0).length;
+  const n = s0 => rows.filter(r=>gOf(r.k)===s0).length;
   return topbar('Contrats') + `
   <div class="kpis" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><span class="pill">${n('signed')} signés</span><span class="pill">${n('pending')} en attente</span>${n('noemail')?`<span class="pill">${n('noemail')} sans e-mail</span>`:''}</div>
   <select id="ctkind" style="margin:0 0 10px;max-width:320px"><option value="">Tous les types de contrats</option>${types.map(t=>`<option value="${t.id}" ${UI.ctKind===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
@@ -1648,7 +1651,7 @@ function sheetEditContact({id, prefill}){
   return sheetHead(id ? 'Modifier le contact' : 'Nouveau contact') + `
   <form id="contactform" data-id="${id||''}">
     <label class="f"><span>Nom de scène / artiste</span><input type="text" name="artist" value="${esc(c.artist)}" autofocus></label>
-    <label class="f"><span>Nom complet</span><input type="text" name="name" value="${esc(c.name)}"></label>
+    <label class="f"><span>Nom légal (prénom et nom, pour les contrats)</span><input type="text" name="name" value="${esc(c.name)}" placeholder="Prénom Nom"></label>
     <div class="grid2"><label class="f"><span>Téléphone / WhatsApp</span><input type="tel" name="phone" value="${esc(c.phone)}"></label>
     <label class="f"><span>Instagram</span><input type="text" name="instagram" value="${esc(c.instagram)}" placeholder="@pseudo"></label></div>
     <label class="f"><span>Email</span><input type="email" name="email" value="${esc(c.email)}"></label>
@@ -2012,6 +2015,13 @@ document.addEventListener('click', async e => {
     case 'delpost': return confirmBox('Supprimer ce post ?', 'Il disparaît du CRM (la vidéo reste dans ton dossier Drive' + (get(id)?.status==='published'?', et le post reste sur Instagram':'') + ').', 'Supprimer', async () => { await remove(id); const t = postComposer(); if(t) UI.sheets.splice(UI.sheets.indexOf(t),1); renderSheet(); render(); toast('Post supprimé'); });
     case 'opencontent': if(e.target.closest('a.clink')) return; return openSheet('content',{id});
     case 'ctnew': return openSheet('ctSend',{cid:id});
+    case 'ctact': {
+      const action = el.dataset.do, go = async () => {
+        const cur = get(id), k = ctOf(cur,'slj'); if(!k) return;
+        await save({...cur, contracts:{...(cur.contracts||{}), slj:{...k, action}}}); renderSheet(); render(); syncNow(); toast(action==='annuler'?'Annulation demandée':'Relance demandée');
+      };
+      return action==='annuler' ? confirmBox('Annuler ce contrat ?','Le lien envoyé à l’artiste ne permettra plus de signer.','Annuler le contrat', go) : go();
+    }
     case 'ctsend': return openSheet('ctSend',{cid:id, ctk:el.dataset.kind});
     case 'newcontract': return openSheet('newContract',{ctk:UI.ctKind});
     case 'newlive': return openSheet('live',{});
